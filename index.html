@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ff4081">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Scotland Of East - Romantic 3D Mobile Adventure</title>
+  <script>
+    window.onerror = function(msg, url, line, col, err) {
+      console.error(msg, url, line, col, err);
+      fetch('/log?err=' + encodeURIComponent(msg + ' at ' + url + ':' + line + ':' + col));
+    };
+  </script>
+  <link rel="stylesheet" href="./css/style.css?v=11">
+</head>
+<body>
+
+  <!-- Opening Cinematic Title Pop-up: "Scotland Of East" -->
+  <div id="title-intro-popup">
+    <div class="title-popup-card">
+      <span class="title-popup-badge">✨ 7-STAGE ADVENTURE ✨</span>
+      <h1 class="title-popup-main">Scotland Of East</h1>
+      <p class="title-popup-sub">A Romantic 3D Journey for Leo & Mia</p>
+      <button id="btn-start-adventure" class="title-popup-btn">
+        <span>💖</span> Tap to Start Adventure <span>➜</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading Screen for Blender 3D Model -->
+  <div id="loading-screen">
+    <div class="loading-heart">💖</div>
+    <div class="loading-title">Scotland Of East</div>
+    <div class="loading-subtitle">Loading exact 3D world & romantic trail...</div>
+    <div class="progress-bar-wrap">
+      <div id="progress-fill" class="progress-bar-fill"></div>
+    </div>
+    <div id="loading-text" class="loading-status">Loading 3D assets: 0%</div>
+  </div>
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Floating HUD -->
+  <header id="top-hud">
+    <div class="hud-pill">
+      <span class="stage-badge">SCOTLAND OF EAST</span>
+      <span id="stage-title" class="stage-title">Stage 1: Grand Archway</span>
+    </div>
+
+    <div class="love-meter-wrap">
+      <span class="love-heart-icon">💖</span>
+      <div class="love-bar-bg">
+        <div id="love-bar-fill" class="love-bar-fill"></div>
+      </div>
+      <span id="hearts-count" style="font-size:0.75rem; font-weight:700; color:#ffd54f;">0/6</span>
+    </div>
+
+    <div class="hud-actions">
+      <button id="btn-mood" class="btn-pill-mode" title="Toggle Night Glow / Daylight">
+        <span id="mood-icon">🌙</span> <span id="mood-text">Night</span>
+      </button>
+      <button id="btn-photo" class="btn-icon" title="Take Romantic Photo">📸</button>
+      <button id="btn-sound" class="btn-icon" title="Toggle Music & Sound">🎵</button>
+      <button id="btn-settings" class="btn-icon" title="Couple Names Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Objective Quest Card with Guide Compass -->
+  <div id="quest-card">
+    <span id="quest-badge" class="quest-step-badge">STEP 1</span>
+    <span class="quest-icon" id="quest-icon">💖</span>
+    <div class="quest-body">
+      <span id="quest-text" class="quest-text">Follow the trail & gather 6 Love Hearts (0/6)</span>
+      <div class="quest-progress-bar">
+        <div id="quest-fill" class="quest-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Tapable Activity Hotspot Prompt (Appears near Campsite, Archway, Bridge, etc.) -->
+  <div id="activity-prompt-wrap">
+    <button id="activity-prompt-btn" class="activity-btn-pulse">
+      <span id="activity-btn-icon">🔥</span>
+      <span id="activity-btn-title">Camp & Roast Marshmallows</span>
+      <span class="activity-tap-hint">TAP TO PLAY</span>
+    </button>
+  </div>
+
+  <!-- Modern Mobile App Gamepad Layer -->
+  <div id="gamepad-layer">
+    <!-- Single Master Joystick (Bottom Left) -->
+    <div id="joystick-zone">
+      <div class="joystick-ring">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Right Action Button Cluster -->
+    <div id="action-cluster">
+      <div class="action-row">
+        <button id="btn-jump" class="btn-cta-action btn-cta-round btn-jump" title="Hop / Jump">🦘</button>
+        <button id="btn-kiss" class="btn-cta-action btn-cta-round btn-kiss" title="Blow Kiss / Emote">💖</button>
+      </div>
+      <button id="btn-hold-hands" class="btn-cta-action holding">
+        <span id="hands-icon">🤝</span> <span id="hands-label">Holding Hands</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Quick Tapable Bottom Stage Bar -->
+  <nav id="stage-nav-bar">
+    <button class="stage-nav-pill active" data-id="1">🌸 S1: Archway</button>
+    <button class="stage-nav-pill" data-id="2">🌊 S2: Bridge</button>
+    <button class="stage-nav-pill" data-id="3">⛺ S3: Campsite</button>
+    <button class="stage-nav-pill" data-id="4">🍄 S4: Mushrooms</button>
+    <button class="stage-nav-pill" data-id="5">🌻 S5: Sunflowers</button>
+    <button class="stage-nav-pill" data-id="6">🌙 S6: Twilight</button>
+    <button class="stage-nav-pill" data-id="7">🍭 S7: Candyland</button>
+    <button class="stage-nav-pill" data-id="all">🎬 All 7 Panel</button>
+  </nav>
+
+  <!-- Celebratory Floating Heart Particles Overlay -->
+  <div id="celebration-overlay"></div>
+
+  <!-- Photo Shutter Flash -->
+  <div id="photo-flash"></div>
+
+  <!-- Interactive Activity Cinematic Card Modal -->
+  <div id="activity-dialog-modal" class="activity-modal-backdrop">
+    <div class="activity-modal-card">
+      <div class="activity-header">
+        <span id="act-modal-icon" class="act-emoji">🔥</span>
+        <div>
+          <h3 id="act-modal-title" class="act-title">Cozy Campfire & Marshmallows</h3>
+          <span id="act-modal-stage" class="act-stage">Stage 3: Forest Campsite</span>
+        </div>
+      </div>
+      <div id="act-modal-story" class="act-story">
+        <p class="dialogue-line"><strong id="act-boy-name">Leo</strong>: "Fire is crackling warmly! Here, I toasted the sweetest marshmallow for you."</p>
+        <p class="dialogue-line"><strong id="act-girl-name">Mia</strong>: "Mmm, delicious! Sitting out under the stars with you is my favorite place to be." 💖</p>
+      </div>
+      <div class="act-actions">
+        <button id="btn-act-photo" class="btn-secondary">📸 Photo</button>
+        <button id="btn-act-resume" class="btn-secondary">🚶 Roam</button>
+        <button id="btn-act-next" class="btn-primary">Next Stage ➜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Victory Celebration -->
+  <div id="modal-victory" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="font-size: 3rem; margin-bottom: 6px;">💖✨🎉</div>
+      <h2 id="victory-stage-name" class="modal-title">Stage Completed!</h2>
+      <p id="victory-quote" class="modal-subtitle" style="font-style: italic; color: #ff80ab; font-size: 0.95rem; margin-bottom: 20px;">
+        "Every step of the road is magical when we walk hand in hand."
+      </p>
+      <div>
+        <button id="btn-next-stage" class="btn-primary">Next Stage ➜</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Couple Names Settings -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-card">
+      <h2 class="modal-title">💑 Couple Profiles</h2>
+      <p class="modal-subtitle">Personalize your names for your romantic adventure!</p>
+      <div class="couple-input-group">
+        <div class="couple-input-wrap">
+          <label>Partner 1 (Boy):</label>
+          <input type="text" id="input-boy-name" placeholder="Leo" maxlength="14">
+        </div>
+        <div class="couple-input-wrap">
+          <label>Partner 2 (Girl):</label>
+          <input type="text" id="input-girl-name" placeholder="Mia" maxlength="14">
+        </div>
+      </div>
+      <button id="btn-save-couple" class="btn-primary">Save & Continue</button>
+    </div>
+  </div>
+
+  <!-- Three.js Libraries -->
+  <script src="./libs/three.min.js?v=11"></script>
+  <script src="./libs/OrbitControls.js?v=11"></script>
+  <script src="./libs/GLTFLoader.js?v=11"></script>
+
+  <!-- Game Modules -->
+  <script src="./js/audio.js?v=11"></script>
+  <script src="./js/lighting.js?v=11"></script>
+  <script src="./js/characters.js?v=11"></script>
+  <script src="./js/game.js?v=11"></script>
+</body>
+</html>

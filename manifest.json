@@ -1,0 +1,23 @@
+{
+  "name": "Two Hearts - A Couple's 3D Adventure",
+  "short_name": "Two Hearts",
+  "description": "An interactive 3D romantic cooperative adventure game for couples across 7 enchanting stages.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#120e1e",
+  "theme_color": "#ff4d88",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2523ff6b8b'/%3E%3Cstop offset='100%25' stop-color='%2523ff8e53'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='%25231a1028' stroke='url(%2523g)' stroke-width='4'/%3E%3Cpath d='M50 78 C25 60 15 45 15 32 A16 16 0 0 1 45 23 L50 28 L55 23 A16 16 0 0 1 85 32 C85 45 75 60 50 78 Z' fill='url(%2523g)'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2523ff6b8b'/%3E%3Cstop offset='100%25' stop-color='%2523ff8e53'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='48' fill='%25231a1028' stroke='url(%2523g)' stroke-width='4'/%3E%3Cpath d='M50 78 C25 60 15 45 15 32 A16 16 0 0 1 45 23 L50 28 L55 23 A16 16 0 0 1 85 32 C85 45 75 60 50 78 Z' fill='url(%2523g)'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+
