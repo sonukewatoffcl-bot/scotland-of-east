@@ -19,15 +19,15 @@ class LightingManager {
     this.isNightMode = true;
 
     // Stage lighting presets keyed by active Stage ID (all centered at 0,0,0)
-    // Day backgrounds use soft pastel blues (sRGB -> linear) for dreamy contrast
+    // Day backgrounds use soft pastel light sky blues (sRGB -> linear) for airy contrast
     this.zoneProfiles = [
-      { id: 1, nightFog: 0x160c2b, dayFog: 0x8ec7f8, accent: 0xff6699, nightDensity: 0.0042, dayDensity: 0.0014 },
-      { id: 2, nightFog: 0x0b1c36, dayFog: 0x83c1f5, accent: 0x4fc3f7, nightDensity: 0.0042, dayDensity: 0.0014 },
-      { id: 3, nightFog: 0x24131c, dayFog: 0x8bc4f2, accent: 0xffa726, nightDensity: 0.0040, dayDensity: 0.0014 },
-      { id: 4, nightFog: 0x0d1738, dayFog: 0x84c9ea, accent: 0x64ffda, nightDensity: 0.0046, dayDensity: 0.0015 },
-      { id: 5, nightFog: 0x261a0e, dayFog: 0x93cdf9, accent: 0xffd54f, nightDensity: 0.0040, dayDensity: 0.0014 },
-      { id: 6, nightFog: 0x13082e, dayFog: 0x7eaee6, accent: 0xb388ff, nightDensity: 0.0052, dayDensity: 0.0016 },
-      { id: 7, nightFog: 0x2b0c2e, dayFog: 0x94caf8, accent: 0xff4081, nightDensity: 0.0040, dayDensity: 0.0014 }
+      { id: 1, nightFog: 0x160c2b, dayFog: 0xb3dffb, accent: 0xff6699, nightDensity: 0.0042, dayDensity: 0.0012 },
+      { id: 2, nightFog: 0x0b1c36, dayFog: 0xaad8f7, accent: 0x4fc3f7, nightDensity: 0.0042, dayDensity: 0.0012 },
+      { id: 3, nightFog: 0x24131c, dayFog: 0xb0dcf8, accent: 0xffa726, nightDensity: 0.0040, dayDensity: 0.0012 },
+      { id: 4, nightFog: 0x0d1738, dayFog: 0xaedff4, accent: 0x64ffda, nightDensity: 0.0046, dayDensity: 0.0013 },
+      { id: 5, nightFog: 0x261a0e, dayFog: 0xb8e3fc, accent: 0xffd54f, nightDensity: 0.0040, dayDensity: 0.0012 },
+      { id: 6, nightFog: 0x13082e, dayFog: 0xa6cff2, accent: 0xb388ff, nightDensity: 0.0052, dayDensity: 0.0014 },
+      { id: 7, nightFog: 0x2b0c2e, dayFog: 0xb9e2fc, accent: 0xff4081, nightDensity: 0.0040, dayDensity: 0.0012 }
     ];
     this.activeStageId = 1;
 
