@@ -33,6 +33,9 @@ class CoupleCharacter {
 
     this.buildModel();
     this.buildProps();
+
+    // Cute miniature explorer scale (~0.56x) so arches, tents, mushrooms & sunflowers tower magically!
+    this.group.scale.set(0.56, 0.56, 0.56);
   }
 
   buildModel() {
@@ -617,7 +620,7 @@ class SpeechBubbleManager {
       }
 
       v.copy(b.char.position);
-      v.y += 1.92;
+      v.y += 1.25;
       v.project(camera);
 
       // Behind camera check

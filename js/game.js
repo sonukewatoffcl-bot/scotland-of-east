@@ -23,10 +23,10 @@ class Game {
 
     // Camera Angles & Zoom Distance
     this.cameraYaw = -Math.PI * 0.5;
-    this.cameraPitch = -0.04;
-    this.aerialPitch = -0.68; // Tilted top-down Clash of Clans angle
-    this.thirdDist = 4.6;
-    this.aerialDist = 13.5;
+    this.cameraPitch = -0.02;
+    this.aerialPitch = -0.68;
+    this.thirdDist = 3.2;
+    this.aerialDist = 12.5;
     this.firstFov = 62;
 
     this.smoothCameraPos = new THREE.Vector3(-49, 3.0, 2.2);
@@ -114,7 +114,7 @@ class Game {
 
     this.boy.position.set(-48.2, 1.42, 2.2);
     this.boy.baseY = 1.42;
-    this.girl.position.set(-48.2, 1.42, 1.3);
+    this.girl.position.set(-48.2, 1.42, 1.65);
     this.girl.baseY = 1.42;
 
     this.boy.setHoldingHands(this.isHoldingHands);
@@ -179,7 +179,7 @@ class Game {
     const progressFill = document.getElementById('progress-fill');
 
     loader.load(
-      './stage_panel.glb?v=15',
+      './stage_panel.glb?v=16',
       (gltf) => {
         const world = gltf.scene;
         world.traverse((child) => {
@@ -477,6 +477,7 @@ class Game {
     document.getElementById('btn-zoom-out')?.addEventListener('click', () => this.adjustZoom(1));
     document.getElementById('btn-mood')?.addEventListener('click', () => this.toggleDayNight());
     document.getElementById('btn-map')?.addEventListener('click', () => this.toggleMapDrawer());
+    document.getElementById('task-checklist-pill')?.addEventListener('click', () => this.faceNextObjective());
 
     document.getElementById('btn-jump')?.addEventListener('click', () => this.triggerJump());
     document.getElementById('btn-hold-hands')?.addEventListener('click', () => this.toggleHoldHands());
@@ -634,8 +635,22 @@ class Game {
     }
   }
 
+  faceNextObjective() {
+    if (!this.ecosystem) return;
+    const target = this.ecosystem.getNextObjectivePos(this.currentZoneId);
+    if (!target) return;
+    const active = this.getActiveChar();
+    const dx = target.x - active.position.x;
+    const dz = target.z - active.position.z;
+    // Note: forward vector is (-sin(yaw), -cos(yaw))
+    this.cameraYaw = Math.atan2(-dx, -dz);
+    this.audio.playChime(659);
+    this.showWhisper("Pointed toward your current objective! Walk forward!", 2200);
+  }
+
   updateTaskChecklist() {
     const zone = this.stageZones.find(z => z.id === this.currentZoneId);
+    const nextEl = document.getElementById('task-next-step');
     const buildEl = document.getElementById('task-build-item');
     const heartEl = document.getElementById('task-heart-item');
     if (!zone || !this.ecosystem) return;
@@ -643,16 +658,28 @@ class Game {
     const isBuilt = this.ecosystem.builtStages.has(zone.id);
     const isHeartFound = zone.id <= 6 ? this.ecosystem.discoveredHearts.has(zone.id) : true;
 
+    if (nextEl) {
+      if (!isBuilt) {
+        nextEl.textContent = `🎯 Next: ${zone.task} (Press E)`;
+      } else if (!isHeartFound) {
+        nextEl.textContent = `🎯 Next: Search for Hidden 💖 Heart!`;
+      } else if (zone.id < 7) {
+        nextEl.textContent = `✅ Bridge Open! Walk Right ➜ S${zone.id + 1}`;
+      } else {
+        nextEl.textContent = `🏆 All Stages Complete!`;
+      }
+    }
+
     if (buildEl) {
-      buildEl.textContent = `${isBuilt ? '✅' : '⬜'} ${zone.task}`;
+      buildEl.textContent = `🔨 ${isBuilt ? '1/1' : '0/1'}`;
       buildEl.classList.toggle('done', isBuilt);
     }
     if (heartEl) {
       if (zone.id === 7) {
-        heartEl.textContent = isBuilt ? '✅ Finale Complete!' : '✨ Rainbow Finale';
+        heartEl.textContent = isBuilt ? '✨ Done' : '✨ Finale';
         heartEl.classList.toggle('done', isBuilt);
       } else {
-        heartEl.textContent = `${isHeartFound ? '✅' : '⬜'} Find Hidden Heart`;
+        heartEl.textContent = `💖 ${isHeartFound ? '1/1' : '0/1'}`;
         heartEl.classList.toggle('done', isHeartFound);
       }
     }
@@ -941,11 +968,11 @@ class Game {
     if (this.isHoldingHands) {
       const sideSign = partner.isBoy ? -1 : 1;
       const angle = active.rotation.y;
-      targetX = active.position.x + Math.cos(angle) * 0.88 * sideSign;
-      targetZ = active.position.z - Math.sin(angle) * 0.88 * sideSign;
+      targetX = active.position.x + Math.cos(angle) * 0.52 * sideSign;
+      targetZ = active.position.z - Math.sin(angle) * 0.52 * sideSign;
     } else {
-      targetX = active.position.x + Math.cos(this.cameraYaw) * 1.2;
-      targetZ = active.position.z - Math.sin(this.cameraYaw) * 1.2;
+      targetX = active.position.x + Math.cos(this.cameraYaw) * 0.85;
+      targetZ = active.position.z - Math.sin(this.cameraYaw) * 0.85;
     }
 
     const dx = targetX - partner.position.x;
@@ -954,7 +981,7 @@ class Game {
 
     let isMoving = false;
     const pSpeed = moveRes.sprinting ? 6.2 : 3.8;
-    if (dist > (this.isHoldingHands ? 0.14 : 0.45)) {
+    if (dist > (this.isHoldingHands ? 0.1 : 0.35)) {
       isMoving = true;
       const step = Math.min(dist, pSpeed * delta);
       partner.position.x += (dx / dist) * step;
@@ -975,17 +1002,18 @@ class Game {
 
     if (this.povMode === 'first') {
       const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
-      const bobY = moveRes.isMoving ? Math.sin(this.headBobPhase) * 0.04 : Math.sin(time * 2.0) * 0.008;
-      this.camera.position.set(active.position.x, active.position.y + 1.54 + bobY, active.position.z);
+      const bobY = moveRes.isMoving ? Math.sin(this.headBobPhase) * 0.028 : Math.sin(time * 2.0) * 0.005;
+      // Miniature explorer eye height (+0.88m) so arches, mushrooms & sunflowers tower vividly!
+      this.camera.position.set(active.position.x, active.position.y + 0.88 + bobY, active.position.z);
       this.camera.quaternion.setFromEuler(euler);
       this.fpRig.update(true, this.isHoldingHands, this.fpProp, 0.75, active.walkCycle, moveRes.isMoving, time);
     } else if (this.povMode === 'third') {
       this.fpRig.update(false, false, null, 0, 0, false, time);
       const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
-      const targetAnchor = new THREE.Vector3(active.position.x, active.position.y + 1.45, active.position.z);
+      const targetAnchor = new THREE.Vector3(active.position.x, active.position.y + 0.82, active.position.z);
       const offset = new THREE.Vector3(0, 0, this.thirdDist).applyEuler(euler);
       const desiredCam = targetAnchor.clone().add(offset);
-      desiredCam.y = Math.max(active.position.y + 0.65, desiredCam.y);
+      desiredCam.y = Math.max(active.position.y + 0.45, desiredCam.y);
       this.smoothCameraPos.lerp(desiredCam, Math.min(1, delta * 12));
       this.camera.position.copy(this.smoothCameraPos);
       this.camera.lookAt(targetAnchor);

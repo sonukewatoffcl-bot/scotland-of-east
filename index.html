@@ -13,7 +13,7 @@
       try { fetch('/log?err=' + encodeURIComponent(msg + ' at ' + url + ':' + line + ':' + col)); } catch(e) {}
     };
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=15">
+  <link rel="stylesheet" href="./css/style.css?v=16">
 </head>
 <body>
 
@@ -68,12 +68,13 @@
         </div>
       </div>
 
-      <!-- Compact Stage Task Checklist (Top-left corner, small & clear) -->
-      <div id="task-checklist-pill" class="task-checklist-pill">
-        <span id="task-build-item" class="task-item">⬜ Build Lantern Post</span>
+      <!-- Clear Interactive Stage Task Card (Tap to face objective!) -->
+      <button id="task-checklist-pill" class="task-checklist-pill" title="Tap to point camera toward next objective">
+        <span id="task-next-step" class="task-next-step">🎯 Next: Walk to 🔨 Welcome Lanterns (Press E)</span>
         <span class="m-sep">|</span>
-        <span id="task-heart-item" class="task-item">⬜ Find Hidden Heart</span>
-      </div>
+        <span id="task-build-item" class="task-item">🔨 0/1</span>
+        <span id="task-heart-item" class="task-item">💖 0/1</span>
+      </button>
     </div>
 
     <div class="hud-right-cluster">
@@ -168,14 +169,14 @@
   <div id="photo-flash"></div>
 
   <!-- Three.js Libraries -->
-  <script src="./libs/three.min.js?v=15"></script>
-  <script src="./libs/GLTFLoader.js?v=15"></script>
+  <script src="./libs/three.min.js?v=16"></script>
+  <script src="./libs/GLTFLoader.js?v=16"></script>
 
   <!-- Game Modules -->
-  <script src="./js/audio.js?v=15"></script>
-  <script src="./js/lighting.js?v=15"></script>
-  <script src="./js/characters.js?v=15"></script>
-  <script src="./js/ecosystem.js?v=15"></script>
-  <script src="./js/game.js?v=15"></script>
+  <script src="./js/audio.js?v=16"></script>
+  <script src="./js/lighting.js?v=16"></script>
+  <script src="./js/characters.js?v=16"></script>
+  <script src="./js/ecosystem.js?v=16"></script>
+  <script src="./js/game.js?v=16"></script>
 </body>
 </html>

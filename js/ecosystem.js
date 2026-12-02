@@ -22,6 +22,10 @@ class WorldEcosystem {
     this.builtStages = new Set();
     this.unlockedStages = new Set([1]); // Stage 1 unlocked initially
 
+    // Live Celebration Sparks & Campfire Embers ("Happening" effects!)
+    this.sparks = [];
+    this.campfireEmbers = [];
+
     // Clean Marshmallow & Berry energy pickups (no coin spam!)
     this.snacks = [];
     this.s7Celebrated = false;
@@ -32,6 +36,7 @@ class WorldEcosystem {
     this.buildEnergySnacks();
     this.buildHiddenHearts();
     this.buildSimpleProps();
+    this.buildCampfireEmbers();
   }
 
   // 1. Connecting Bridges + Golden Unlock Gates between Stages
@@ -163,16 +168,23 @@ class WorldEcosystem {
 
       const floatGem = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.22, 0),
-        new THREE.MeshStandardMaterial({ color: 0xffca28, emissive: 0xffa000, emissiveIntensity: 1.0 })
+        new THREE.MeshStandardMaterial({ color: 0xffca28, emissive: 0xffa000, emissiveIntensity: 1.2 })
       );
-      floatGem.position.y = 0.75;
+      floatGem.position.y = 0.85;
+
+      // Translucent pulsing beacon beam so build plot is unmistakably clear & exciting!
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.72, 2.8, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+      );
+      beam.position.y = 1.4;
 
       // Hidden Constructed 3D Structure (pops up with bouncy CoC animation when built!)
       const builtMesh = this.createBuiltStructure(sp.stageId, sp.color);
       builtMesh.visible = false;
       builtMesh.scale.set(0.01, 0.01, 0.01);
 
-      plotGroup.add(padRing, innerPad, floatGem, builtMesh);
+      plotGroup.add(padRing, innerPad, floatGem, beam, builtMesh);
       this.scene.add(plotGroup);
 
       this.builderPlots.push({
@@ -184,6 +196,7 @@ class WorldEcosystem {
         padRing,
         innerPad,
         floatGem,
+        beam,
         builtMesh,
         built: false,
         popProgress: 0
@@ -251,10 +264,12 @@ class WorldEcosystem {
     plot.built = true;
     plot.builtMesh.visible = true;
     plot.floatGem.visible = false;
+    if (plot.beam) plot.beam.visible = false;
     plot.padRing.material.opacity = 0.25;
     plot.innerPad.material.opacity = 0.05;
     this.builtStages.add(stageId);
 
+    this.spawnCelebrationBurst(plot.pos.clone().setY(plot.pos.y + 0.8), 26);
     if (window.soundEngine) window.soundEngine.playBuildComplete();
     this.game.onStructureBuilt(plot);
 
@@ -370,6 +385,46 @@ class WorldEcosystem {
       this.scene.add(p);
       this.blossomPetals.push({ mesh: p, speed: 0.4 + Math.random() * 0.4 });
     }
+  }
+
+  buildCampfireEmbers() {
+    const emberGeo = new THREE.SphereGeometry(0.045, 6, 6);
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xff9100 });
+    [new THREE.Vector3(-14.55, 1.8, 0.05), new THREE.Vector3(-26.1, 1.8, -2.5)].forEach(base => {
+      for (let i = 0; i < 10; i++) {
+        const m = new THREE.Mesh(emberGeo, emberMat);
+        m.position.copy(base);
+        this.scene.add(m);
+        this.campfireEmbers.push({ mesh: m, base, age: Math.random() * 2.0, speed: 0.6 + Math.random() * 0.6 });
+      }
+    });
+  }
+
+  spawnCelebrationBurst(origin, count = 20) {
+    const colors = [0xff4081, 0xffca28, 0x00e5ff, 0x69f0ae];
+    const geo = new THREE.SphereGeometry(0.075, 6, 6);
+    for (let i = 0; i < count; i++) {
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colors[i % colors.length] }));
+      mesh.position.copy(origin);
+      this.scene.add(mesh);
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 2.8;
+      this.sparks.push({
+        mesh,
+        vel: new THREE.Vector3(Math.cos(ang) * spd, 2.5 + Math.random() * 3.0, Math.sin(ang) * spd),
+        age: 0
+      });
+    }
+  }
+
+  getNextObjectivePos(stageId) {
+    const plot = this.builderPlots.find(p => p.stageId === stageId);
+    if (plot && !plot.built) return plot.pos;
+    const heart = this.hiddenHearts.find(h => h.id === stageId);
+    if (heart && !heart.collected) return heart.mesh.position;
+    const gate = this.bridgeGates[stageId + 1];
+    if (gate) return new THREE.Vector3(gate.x, 1.6, gate.group.position.z);
+    return null;
   }
 
   checkStageUnlock(stageId) {
@@ -527,8 +582,33 @@ class WorldEcosystem {
     // 7. Grand Finale at Stage 7 once built & all hearts collected
     if (!this.s7Celebrated && this.builtStages.has(7) && this.discoveredHearts.size >= 6) {
       this.s7Celebrated = true;
+      this.spawnCelebrationBurst(new THREE.Vector3(45, 2.5, 0), 40);
       this.game.onAllStagesGrandFinale();
     }
+
+    // 8. Rising Campfire Embers & Celebration Sparks
+    this.campfireEmbers.forEach(e => {
+      e.age += e.speed * delta;
+      if (e.age > 1.8) e.age = 0;
+      e.mesh.position.set(
+        e.base.x + Math.sin(time * 4 + e.age * 3) * 0.16,
+        e.base.y + e.age * 1.1,
+        e.base.z + Math.cos(time * 3 + e.age * 3) * 0.16
+      );
+      e.mesh.scale.setScalar(Math.max(0.1, 1 - e.age / 1.8));
+    });
+
+    this.sparks = this.sparks.filter(s => {
+      s.age += delta;
+      s.vel.y -= 6.5 * delta;
+      s.mesh.position.addScaledVector(s.vel, delta);
+      s.mesh.scale.setScalar(Math.max(0.05, 1 - s.age / 1.4));
+      if (s.age > 1.4) {
+        this.scene.remove(s.mesh);
+        return false;
+      }
+      return true;
+    });
   }
 }
 
