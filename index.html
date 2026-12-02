@@ -6,121 +6,180 @@
   <meta name="theme-color" content="#ff4081">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Scotland Of East - Romantic 3D Mobile Adventure</title>
+  <title>Scotland Of East - Seamless 3D Romantic Adventure</title>
   <script>
     window.onerror = function(msg, url, line, col, err) {
       console.error(msg, url, line, col, err);
-      fetch('/log?err=' + encodeURIComponent(msg + ' at ' + url + ':' + line + ':' + col));
+      try { fetch('/log?err=' + encodeURIComponent(msg + ' at ' + url + ':' + line + ':' + col)); } catch(e) {}
     };
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=11">
+  <link rel="stylesheet" href="./css/style.css?v=12">
 </head>
 <body>
 
   <!-- Opening Cinematic Title Pop-up: "Scotland Of East" -->
   <div id="title-intro-popup">
     <div class="title-popup-card">
-      <span class="title-popup-badge">✨ 7-STAGE ADVENTURE ✨</span>
+      <span class="title-popup-badge">✨ FREE-ROAM 3D ADVENTURE ✨</span>
       <h1 class="title-popup-main">Scotland Of East</h1>
-      <p class="title-popup-sub">A Romantic 3D Journey for Leo & Mia</p>
+      <p id="title-couple-sub" class="title-popup-sub">A Seamless First-Person & Couple Journey for Leo & Mia</p>
+      <p class="title-popup-hint">Search & unlock 6 hidden Love Hearts across 7 connected lands</p>
       <button id="btn-start-adventure" class="title-popup-btn">
-        <span>💖</span> Tap to Start Adventure <span>➜</span>
+        <span>💖</span> Tap to Enter World <span>➜</span>
       </button>
     </div>
   </div>
 
-  <!-- Loading Screen for Blender 3D Model -->
+  <!-- Loading Screen for Continuous 3D World -->
   <div id="loading-screen">
     <div class="loading-heart">💖</div>
     <div class="loading-title">Scotland Of East</div>
-    <div class="loading-subtitle">Loading exact 3D world & romantic trail...</div>
+    <div class="loading-subtitle">Preparing continuous 7-stage Blender 3D world...</div>
     <div class="progress-bar-wrap">
       <div id="progress-fill" class="progress-bar-fill"></div>
     </div>
-    <div id="loading-text" class="loading-status">Loading 3D assets: 0%</div>
+    <div id="loading-text" class="loading-status">Loading world: 0%</div>
   </div>
 
   <!-- 3D WebGL Canvas Container -->
   <div id="canvas-container"></div>
 
-  <!-- Top Floating HUD -->
+  <!-- Subtle 1st-Person Center Reticle -->
+  <div id="fps-reticle" class="visible"></div>
+
+  <!-- Floating 3D Diegetic Speech Bubbles Layer -->
+  <div id="speech-bubbles-layer"></div>
+
+  <!-- Clean, Compact Corner HUD (Auto-dims while walking) -->
   <header id="top-hud">
-    <div class="hud-pill">
-      <span class="stage-badge">SCOTLAND OF EAST</span>
-      <span id="stage-title" class="stage-title">Stage 1: Grand Archway</span>
-    </div>
-
-    <div class="love-meter-wrap">
-      <span class="love-heart-icon">💖</span>
-      <div class="love-bar-bg">
-        <div id="love-bar-fill" class="love-bar-fill"></div>
+    <div class="hud-left-cluster">
+      <div class="zone-pill">
+        <span class="brand-tag">SCOTLAND OF EAST</span>
+        <span id="stage-title" class="zone-name">S1: Grand Archway</span>
       </div>
-      <span id="hearts-count" style="font-size:0.75rem; font-weight:700; color:#ffd54f;">0/6</span>
+      <div class="hearts-corner-pill" title="Hidden Love Hearts Discovered">
+        <span class="hc-icon">💖</span>
+        <span id="hearts-count" class="hc-count">0/6</span>
+      </div>
     </div>
 
-    <div class="hud-actions">
-      <button id="btn-mood" class="btn-pill-mode" title="Toggle Night Glow / Daylight">
-        <span id="mood-icon">🌙</span> <span id="mood-text">Night</span>
+    <div class="hud-right-cluster">
+      <button id="btn-pov" class="btn-hud-chip" title="Toggle 1st / 3rd Person POV (V)">
+        <span id="pov-icon">👁️</span> <span id="pov-label">1st</span>
       </button>
-      <button id="btn-photo" class="btn-icon" title="Take Romantic Photo">📸</button>
-      <button id="btn-sound" class="btn-icon" title="Toggle Music & Sound">🎵</button>
-      <button id="btn-settings" class="btn-icon" title="Couple Names Settings">⚙️</button>
+      <button id="btn-swap" class="btn-hud-chip" title="Swap Leo / Mia POV (Tab)">
+        <span id="swap-icon">🔄</span> <span id="swap-label">Leo</span>
+      </button>
+      <button id="btn-mood" class="btn-hud-icon" title="Toggle Night Glow / Daylight">🌙</button>
+      <button id="btn-map" class="btn-hud-icon" title="World Map & Menu (M)">🗺️</button>
     </div>
   </header>
 
-  <!-- Objective Quest Card with Guide Compass -->
-  <div id="quest-card">
-    <span id="quest-badge" class="quest-step-badge">STEP 1</span>
-    <span class="quest-icon" id="quest-icon">💖</span>
-    <div class="quest-body">
-      <span id="quest-text" class="quest-text">Follow the trail & gather 6 Love Hearts (0/6)</span>
-      <div class="quest-progress-bar">
-        <div id="quest-fill" class="quest-progress-fill"></div>
-      </div>
+  <!-- Unobtrusive Discovery / Whisper Clue Pill (Top-Center, non-blocking) -->
+  <div id="whisper-clue-pill" class="hidden">
+    <span id="whisper-icon">✨</span>
+    <span id="whisper-text">Hold hands beneath the blossom archway...</span>
+  </div>
+
+  <!-- Campfire Marshmallow Toasting Mini-Game Bar (Only visible while toasting in S3) -->
+  <div id="toast-minigame-bar" class="hidden">
+    <div class="toast-header">
+      <span>🍡 Toasting Marshmallow — Hold <strong>E</strong> or Button! Release in Gold Zone!</span>
+      <span id="toast-status">Warming...</span>
+    </div>
+    <div class="toast-track">
+      <div class="toast-gold-zone"></div>
+      <div id="toast-needle" class="toast-needle"></div>
     </div>
   </div>
 
-  <!-- Dynamic Tapable Activity Hotspot Prompt (Appears near Campsite, Archway, Bridge, etc.) -->
-  <div id="activity-prompt-wrap">
-    <button id="activity-prompt-btn" class="activity-btn-pulse">
-      <span id="activity-btn-icon">🔥</span>
-      <span id="activity-btn-title">Camp & Roast Marshmallows</span>
-      <span class="activity-tap-hint">TAP TO PLAY</span>
+  <!-- Contextual Proximity Action Button (Mobile + Desktop Hint) -->
+  <div id="context-action-wrap">
+    <button id="btn-context-action" class="context-action-btn">
+      <span id="ctx-icon">✨</span>
+      <span id="ctx-label">Interact</span>
+      <kbd class="ctx-key">E</kbd>
     </button>
   </div>
 
-  <!-- Modern Mobile App Gamepad Layer -->
+  <!-- Universal Dual-Thumb Mobile & Action Controls -->
   <div id="gamepad-layer">
-    <!-- Single Master Joystick (Bottom Left) -->
-    <div id="joystick-zone">
+    <!-- Left Thumb: Move + Outer Ring Sprint -->
+    <div id="left-thumb-zone">
       <div class="joystick-ring">
+        <div class="sprint-ring-hint">SPRINT</div>
         <div id="joystick-knob" class="joystick-knob"></div>
       </div>
     </div>
 
-    <!-- Right Action Button Cluster -->
+    <!-- Right Thumb: Free 360° Camera Look Pad -->
+    <div id="right-look-zone" title="Drag to Look Around 360°">
+      <div class="look-pad-hint">360° LOOK</div>
+    </div>
+
+    <!-- Compact Right-Edge Action Buttons -->
     <div id="action-cluster">
-      <div class="action-row">
-        <button id="btn-jump" class="btn-cta-action btn-cta-round btn-jump" title="Hop / Jump">🦘</button>
-        <button id="btn-kiss" class="btn-cta-action btn-cta-round btn-kiss" title="Blow Kiss / Emote">💖</button>
-      </div>
-      <button id="btn-hold-hands" class="btn-cta-action holding">
-        <span id="hands-icon">🤝</span> <span id="hands-label">Holding Hands</span>
-      </button>
+      <button id="btn-jump" class="btn-mini-action" title="Jump (Space)">🦘</button>
+      <button id="btn-hold-hands" class="btn-mini-action active" title="Hold Hands (H)">🤝</button>
     </div>
   </div>
 
-  <!-- Quick Tapable Bottom Stage Bar -->
-  <nav id="stage-nav-bar">
-    <button class="stage-nav-pill active" data-id="1">🌸 S1: Archway</button>
-    <button class="stage-nav-pill" data-id="2">🌊 S2: Bridge</button>
-    <button class="stage-nav-pill" data-id="3">⛺ S3: Campsite</button>
-    <button class="stage-nav-pill" data-id="4">🍄 S4: Mushrooms</button>
-    <button class="stage-nav-pill" data-id="5">🌻 S5: Sunflowers</button>
-    <button class="stage-nav-pill" data-id="6">🌙 S6: Twilight</button>
-    <button class="stage-nav-pill" data-id="7">🍭 S7: Candyland</button>
-    <button class="stage-nav-pill" data-id="all">🎬 All 7 Panel</button>
-  </nav>
+  <!-- Desktop Controls Quick Hint (Fades after pointer lock or start) -->
+  <div id="desktop-hint">
+    Click view to Look • <kbd>WASD</kbd> Move • <kbd>Shift</kbd> Sprint • <kbd>E</kbd> Interact • <kbd>H</kbd> Hold Hands • <kbd>V</kbd> POV • <kbd>Tab</kbd> Swap • <kbd>M</kbd> Map
+  </div>
+
+  <!-- Collapsible World Map & Pause Drawer (M key / Map Icon) -->
+  <aside id="map-drawer" class="drawer-backdrop">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <h2>🗺️ Scotland Of East</h2>
+          <p class="drawer-sub">Continuous World Map & Couple Settings</p>
+        </div>
+        <button id="btn-close-drawer" class="btn-drawer-close">✕</button>
+      </div>
+
+      <!-- 7-Stage Progress & Fast Travel Grid -->
+      <div class="drawer-section">
+        <div class="drawer-sec-title">Discoverable Lands & Hidden Hearts (<span id="drawer-hearts-total">0/6</span>)</div>
+        <div id="map-stages-grid" class="map-stages-grid">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Quick Toggles & Camera Sensitivity -->
+      <div class="drawer-section">
+        <div class="drawer-sec-title">Camera & Atmosphere</div>
+        <div class="drawer-controls-row">
+          <button id="btn-drawer-photo" class="drawer-chip-btn">📸 Snapshot</button>
+          <button id="btn-drawer-sound" class="drawer-chip-btn">🎵 Sound: On</button>
+          <button id="btn-drawer-mood" class="drawer-chip-btn">🌙 Night Glow</button>
+        </div>
+        <div class="sensitivity-row">
+          <label for="slider-sensitivity">Look Sensitivity</label>
+          <input type="range" id="slider-sensitivity" min="0.4" max="2.5" step="0.1" value="1.0">
+        </div>
+      </div>
+
+      <!-- Couple Names Customization -->
+      <div class="drawer-section">
+        <div class="drawer-sec-title">💑 Couple Names</div>
+        <div class="couple-inline-form">
+          <input type="text" id="input-boy-name" placeholder="Partner 1 (Leo)" maxlength="14">
+          <input type="text" id="input-girl-name" placeholder="Partner 2 (Mia)" maxlength="14">
+          <button id="btn-save-couple" class="btn-save-mini">Save</button>
+        </div>
+      </div>
+
+      <!-- Controls Reference -->
+      <div class="drawer-section controls-ref">
+        <div class="drawer-sec-title">Controls Guide</div>
+        <p><strong>Desktop:</strong> Click 3D view for Mouse Look • <code>WASD</code> Walk • <code>Shift</code> Sprint • <code>Space</code> Jump • <code>E</code> Interact • <code>H</code> Hold Hands • <code>V</code> 1st/3rd POV • <code>Tab</code> Swap Partner • <code>M</code> Map</p>
+        <p><strong>Mobile:</strong> Left Thumbstick (push edge to Sprint) • Right Side Drag to Look 360° • Tap <code>🤝</code> Hold Hands / <code>✨</code> Interact</p>
+      </div>
+    </div>
+  </aside>
 
   <!-- Celebratory Floating Heart Particles Overlay -->
   <div id="celebration-overlay"></div>
@@ -128,70 +187,15 @@
   <!-- Photo Shutter Flash -->
   <div id="photo-flash"></div>
 
-  <!-- Interactive Activity Cinematic Card Modal -->
-  <div id="activity-dialog-modal" class="activity-modal-backdrop">
-    <div class="activity-modal-card">
-      <div class="activity-header">
-        <span id="act-modal-icon" class="act-emoji">🔥</span>
-        <div>
-          <h3 id="act-modal-title" class="act-title">Cozy Campfire & Marshmallows</h3>
-          <span id="act-modal-stage" class="act-stage">Stage 3: Forest Campsite</span>
-        </div>
-      </div>
-      <div id="act-modal-story" class="act-story">
-        <p class="dialogue-line"><strong id="act-boy-name">Leo</strong>: "Fire is crackling warmly! Here, I toasted the sweetest marshmallow for you."</p>
-        <p class="dialogue-line"><strong id="act-girl-name">Mia</strong>: "Mmm, delicious! Sitting out under the stars with you is my favorite place to be." 💖</p>
-      </div>
-      <div class="act-actions">
-        <button id="btn-act-photo" class="btn-secondary">📸 Photo</button>
-        <button id="btn-act-resume" class="btn-secondary">🚶 Roam</button>
-        <button id="btn-act-next" class="btn-primary">Next Stage ➜</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Victory Celebration -->
-  <div id="modal-victory" class="modal-backdrop">
-    <div class="modal-card">
-      <div style="font-size: 3rem; margin-bottom: 6px;">💖✨🎉</div>
-      <h2 id="victory-stage-name" class="modal-title">Stage Completed!</h2>
-      <p id="victory-quote" class="modal-subtitle" style="font-style: italic; color: #ff80ab; font-size: 0.95rem; margin-bottom: 20px;">
-        "Every step of the road is magical when we walk hand in hand."
-      </p>
-      <div>
-        <button id="btn-next-stage" class="btn-primary">Next Stage ➜</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Couple Names Settings -->
-  <div id="modal-settings" class="modal-backdrop">
-    <div class="modal-card">
-      <h2 class="modal-title">💑 Couple Profiles</h2>
-      <p class="modal-subtitle">Personalize your names for your romantic adventure!</p>
-      <div class="couple-input-group">
-        <div class="couple-input-wrap">
-          <label>Partner 1 (Boy):</label>
-          <input type="text" id="input-boy-name" placeholder="Leo" maxlength="14">
-        </div>
-        <div class="couple-input-wrap">
-          <label>Partner 2 (Girl):</label>
-          <input type="text" id="input-girl-name" placeholder="Mia" maxlength="14">
-        </div>
-      </div>
-      <button id="btn-save-couple" class="btn-primary">Save & Continue</button>
-    </div>
-  </div>
-
   <!-- Three.js Libraries -->
-  <script src="./libs/three.min.js?v=11"></script>
-  <script src="./libs/OrbitControls.js?v=11"></script>
-  <script src="./libs/GLTFLoader.js?v=11"></script>
+  <script src="./libs/three.min.js?v=12"></script>
+  <script src="./libs/GLTFLoader.js?v=12"></script>
 
   <!-- Game Modules -->
-  <script src="./js/audio.js?v=11"></script>
-  <script src="./js/lighting.js?v=11"></script>
-  <script src="./js/characters.js?v=11"></script>
-  <script src="./js/game.js?v=11"></script>
+  <script src="./js/audio.js?v=12"></script>
+  <script src="./js/lighting.js?v=12"></script>
+  <script src="./js/characters.js?v=12"></script>
+  <script src="./js/ecosystem.js?v=12"></script>
+  <script src="./js/game.js?v=12"></script>
 </body>
 </html>

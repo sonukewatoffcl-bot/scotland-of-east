@@ -1,304 +1,88 @@
 // ===================================================================
-// GAME CONTROLLER: Two Hearts - Romantic 3D Mobile Adventure
-// Features: Exact Blender GLBs, Centered Coordinates, Extended Cobblestone Road,
-// 6 Accessible Floating Hearts with Magnet, 3D Guide Arrow,
-// Land Exploration Activities (Camping, Marshmallows, Mushroom Bouncing,
-// Fox Petting, Blossom Wishes), App-First Mobile Controls & Clear Quest Steps
+// SCOTLAND OF EAST — Seamless Continuous 3D Romantic Adventure
+// Dual-POV (1st-Person POV + 3rd-Person Spring-Arm Orbit),
+// Universal Controls (WASD + PointerLock / Dual-Thumb Mobile),
+// Autonomous Partner AI, Diegetic 3D Speech, & Discovery Hearts (0/6)
 // ===================================================================
 
 class Game {
   constructor() {
     this.container = document.getElementById('canvas-container');
-    this.currentStageId = 1;
-    this.stageCache = {};
-    this.heartsCollected = 0;
-    this.totalHearts = 6;
-    this.isHoldingHands = true;
-    this.isAllPanelMode = false;
-
-    // Interactive Stage Activity State
-    this.isActivityUnlocked = false;
-    this.inActivity = false;
-    this.activeActivity = null;
 
     this.coupleNames = {
       boy: localStorage.getItem('twohearts_boy_name') || 'Leo',
       girl: localStorage.getItem('twohearts_girl_name') || 'Mia'
     };
 
-    // Stage configurations with centered models, roads, and land activities
-    this.stageConfigs = [
-      {
-        id: 1,
-        file: './stage_1.glb',
-        name: "Stage 1: Grand Archway",
-        icon: "🌸",
-        quote: "Hand in hand beneath the sacred blossom archway",
-        camPos: new THREE.Vector3(0, 3.8, 7.8),
-        camLook: new THREE.Vector3(0, 1.6, 0),
-        boyPos: new THREE.Vector3(-0.5, 1.45, 2.4),
-        girlPos: new THREE.Vector3(0.5, 1.45, 2.4),
-        roadWaypoints: [
-          new THREE.Vector3(0, 1.4, 3.0),
-          new THREE.Vector3(-0.5, 1.42, 1.6),
-          new THREE.Vector3(0.3, 1.48, 0.2),
-          new THREE.Vector3(-0.2, 1.5, -0.9),
-          new THREE.Vector3(0.2, 1.52, -1.8),
-          new THREE.Vector3(0, 1.45, -2.6)
-        ],
-        activity: {
-          name: "Blossom Archway Wish",
-          icon: "🌸",
-          pos: new THREE.Vector3(0.0, 1.45, -2.0),
-          camPos: new THREE.Vector3(0.0, 2.6, 1.8),
-          camLook: new THREE.Vector3(0.0, 1.5, -2.0),
-          type: "archway",
-          story: {
-            boy: "They say wishes made under the Blossom Archway always come true.",
-            girl: "Then my wish is already granted—standing right here with you."
-          }
-        }
-      },
-      {
-        id: 2,
-        file: './stage_2.glb',
-        name: "Stage 2: Waterfall Bridge",
-        icon: "🌊",
-        quote: "Crossing the mist-kissed wooden suspension bridge together",
-        camPos: new THREE.Vector3(0, 4.0, 10.2),
-        camLook: new THREE.Vector3(0, 1.4, 0),
-        boyPos: new THREE.Vector3(-4.0, 1.4, 2.0),
-        girlPos: new THREE.Vector3(-3.0, 1.4, 2.0),
-        roadWaypoints: [
-          new THREE.Vector3(-4.2, 1.35, 2.2),
-          new THREE.Vector3(-2.8, 1.5, 1.8),
-          new THREE.Vector3(-1.0, 1.65, 1.0),
-          new THREE.Vector3(0.8, 1.65, 0.2),
-          new THREE.Vector3(2.6, 1.5, -0.6),
-          new THREE.Vector3(4.2, 1.35, -1.2)
-        ],
-        activity: {
-          name: "Waterfall Mist Overlook",
-          icon: "🌊",
-          pos: new THREE.Vector3(-2.2, 1.7, 1.6),
-          camPos: new THREE.Vector3(-2.2, 2.8, 4.6),
-          camLook: new THREE.Vector3(-2.2, 1.7, 1.6),
-          type: "bridge",
-          story: {
-            boy: "Look at the rainbow forming in the mist below!",
-            girl: "Toss our lucky coin into the falls! May our adventure go on forever."
-          }
-        }
-      },
-      {
-        id: 3,
-        file: './stage_3.glb',
-        name: "Stage 3: Forest Campsite",
-        icon: "⛺",
-        quote: "Sharing stories by the glowing campfire and cozy tent",
-        camPos: new THREE.Vector3(0, 4.0, 8.5),
-        camLook: new THREE.Vector3(0, 1.4, 0),
-        boyPos: new THREE.Vector3(-2.2, 1.4, 2.0),
-        girlPos: new THREE.Vector3(-1.2, 1.4, 2.0),
-        roadWaypoints: [
-          new THREE.Vector3(-2.5, 1.4, 2.4),
-          new THREE.Vector3(-1.4, 1.48, 1.2),
-          new THREE.Vector3(0.0, 1.55, 0.4),
-          new THREE.Vector3(1.2, 1.55, -0.6),
-          new THREE.Vector3(2.2, 1.48, -1.5),
-          new THREE.Vector3(3.0, 1.4, -2.2)
-        ],
-        activity: {
-          name: "Camp & Roast Marshmallows",
-          icon: "🔥",
-          pos: new THREE.Vector3(0.5, 1.6, 0.5),
-          camPos: new THREE.Vector3(0.5, 3.0, 3.6),
-          camLook: new THREE.Vector3(0.5, 1.6, 0.5),
-          type: "camping",
-          story: {
-            boy: "Fire is crackling warmly! Here, I toasted the sweetest marshmallow for you.",
-            girl: "Mmm, delicious! Sitting out under the stars with you is my favorite place to be."
-          }
-        }
-      },
-      {
-        id: 4,
-        file: './stage_4.glb',
-        name: "Stage 4: Glowing Mushrooms",
-        icon: "🍄",
-        quote: "Enchanted trail illuminated by radiant neon mushroom caps",
-        camPos: new THREE.Vector3(0, 4.2, 9.6),
-        camLook: new THREE.Vector3(0, 1.6, 0),
-        boyPos: new THREE.Vector3(-2.2, 1.4, 1.8),
-        girlPos: new THREE.Vector3(-1.2, 1.4, 1.8),
-        roadWaypoints: [
-          new THREE.Vector3(-2.8, 1.4, 2.2),
-          new THREE.Vector3(-1.6, 1.48, 1.0),
-          new THREE.Vector3(-0.2, 1.52, 0.0),
-          new THREE.Vector3(1.2, 1.52, -0.9),
-          new THREE.Vector3(2.4, 1.48, -1.8),
-          new THREE.Vector3(3.6, 1.4, -2.6)
-        ],
-        activity: {
-          name: "Mushroom Trampoline",
-          icon: "🍄",
-          pos: new THREE.Vector3(-4.5, 2.0, -2.4),
-          camPos: new THREE.Vector3(-4.5, 3.4, 1.6),
-          camLook: new THREE.Vector3(-4.5, 2.0, -2.4),
-          type: "mushroom",
-          story: {
-            boy: "Whoa! These giant glowing mushrooms bounce so high!",
-            girl: "Higher! Catch all the glowing neon fairy spores in the air!"
-          }
-        }
-      },
-      {
-        id: 5,
-        file: './stage_5.glb',
-        name: "Stage 5: Sunflower Garden",
-        icon: "🌻",
-        quote: "A sea of giant blooming sunflowers encircling our path",
-        camPos: new THREE.Vector3(-1.2, 4.2, 9.0),
-        camLook: new THREE.Vector3(-1.2, 1.6, 0),
-        boyPos: new THREE.Vector3(-3.0, 1.4, 2.0),
-        girlPos: new THREE.Vector3(-2.0, 1.4, 2.0),
-        roadWaypoints: [
-          new THREE.Vector3(-3.5, 1.4, 2.4),
-          new THREE.Vector3(-2.2, 1.48, 1.2),
-          new THREE.Vector3(-1.2, 1.52, 0.0),
-          new THREE.Vector3(0.0, 1.52, -1.0),
-          new THREE.Vector3(1.0, 1.48, -1.8),
-          new THREE.Vector3(2.0, 1.4, -2.5)
-        ],
-        activity: {
-          name: "Sunlit Bench Promise",
-          icon: "🌻",
-          pos: new THREE.Vector3(-4.4, 1.8, 1.4),
-          camPos: new THREE.Vector3(-4.4, 2.8, 4.4),
-          camLook: new THREE.Vector3(-4.4, 1.8, 1.4),
-          type: "bench",
-          story: {
-            boy: "Every sunflower here faces the sun, just like I always look to you.",
-            girl: "Sitting beside you, every single day feels bright and sunny."
-          }
-        }
-      },
-      {
-        id: 6,
-        file: './stage_6.glb',
-        name: "Stage 6: Twilight Forest",
-        icon: "🌙",
-        quote: "Paper lanterns casting amber glows through the ancient tree",
-        camPos: new THREE.Vector3(0, 4.8, 10.8),
-        camLook: new THREE.Vector3(0, 2.0, 0),
-        boyPos: new THREE.Vector3(-2.5, 1.4, 2.0),
-        girlPos: new THREE.Vector3(-1.5, 1.4, 2.0),
-        roadWaypoints: [
-          new THREE.Vector3(-3.2, 1.4, 2.5),
-          new THREE.Vector3(-1.8, 1.48, 1.2),
-          new THREE.Vector3(-0.2, 1.52, 0.2),
-          new THREE.Vector3(1.0, 1.52, -0.8),
-          new THREE.Vector3(2.2, 1.48, -1.8),
-          new THREE.Vector3(3.4, 1.4, -2.8)
-        ],
-        activity: {
-          name: "Pet Fox & Sky Lantern",
-          icon: "🦊",
-          pos: new THREE.Vector3(-4.8, 1.6, 1.4),
-          camPos: new THREE.Vector3(-4.8, 2.8, 4.4),
-          camLook: new THREE.Vector3(-4.8, 1.6, 1.4),
-          type: "fox",
-          story: {
-            boy: "Look at the gentle woodland fox in the hollow! It's welcoming us.",
-            girl: "Let's release our starlight sky lantern into the evening canopy!"
-          }
-        }
-      },
-      {
-        id: 7,
-        file: './stage_7.glb',
-        name: "Stage 7: Candyland & Aurora",
-        icon: "🍭",
-        quote: "Sweet confectionery hills beneath vibrant shifting auroras",
-        camPos: new THREE.Vector3(0, 4.4, 9.2),
-        camLook: new THREE.Vector3(0, 1.6, -0.6),
-        boyPos: new THREE.Vector3(-2.2, 1.4, 2.0),
-        girlPos: new THREE.Vector3(-1.2, 1.4, 2.0),
-        roadWaypoints: [
-          new THREE.Vector3(-2.8, 1.4, 2.4),
-          new THREE.Vector3(-1.5, 1.48, 1.0),
-          new THREE.Vector3(-0.2, 1.52, -0.2),
-          new THREE.Vector3(1.0, 1.52, -1.2),
-          new THREE.Vector3(2.2, 1.48, -2.0),
-          new THREE.Vector3(3.2, 1.4, -2.8)
-        ],
-        activity: {
-          name: "Sugar Peak Aurora Dance",
-          icon: "🍭",
-          pos: new THREE.Vector3(-4.5, 2.2, -2.0),
-          camPos: new THREE.Vector3(-4.5, 3.6, 2.0),
-          camLook: new THREE.Vector3(-4.5, 2.2, -2.0),
-          type: "cake",
-          story: {
-            boy: "We crossed all 7 lands hand-in-hand!",
-            girl: "And this is just the beginning of our endless love journey!"
-          }
-        }
-      }
+    // Core Mode & Camera State (Default: 1st-Person POV!)
+    this.povMode = 'first'; // 'first' | 'third'
+    this.activeKey = 'boy'; // 'boy' | 'girl'
+    this.isHoldingHands = true;
+    this.isSprinting = false;
+    this.isMapOpen = false;
+    this.lookSensitivity = parseFloat(localStorage.getItem('soe_sensitivity') || '1.0');
+
+    // Camera Angles (Yaw 0 faces along -Z/North, or +X toward Stage 2!)
+    // Start facing East (+X) along the path through Grand Archway (-PI/2 faces +X)
+    this.cameraYaw = -Math.PI * 0.45;
+    this.cameraPitch = -0.05;
+    this.smoothCameraPos = new THREE.Vector3(-49, 3.0, 2.2);
+    this.headBobPhase = 0;
+
+    // Zone definitions across the continuous panel (X = -45 .. +45)
+    this.stageZones = [
+      { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.4), name: "S1: Grand Archway", icon: "🌸", clue: "Hold hands under the falling archway petals" },
+      { id: 2, x: -30, spawn: new THREE.Vector3(-34.8, 1.45, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", clue: "Cross the rope bridge & watch the glowing fish" },
+      { id: 3, x: -15, spawn: new THREE.Vector3(-18.5, 1.56, 1.2), name: "S3: Forest Campsite", icon: "⛺", clue: "Toast a golden marshmallow by the campfire" },
+      { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", clue: "Chime all 3 musical glowing mushrooms" },
+      { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", clue: "Turn 3 sleepy sunflowers toward the light" },
+      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", clue: "Release a wishing lantern near the forest fox" },
+      { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", clue: "Celebrate beneath the rainbow aurora sky!" }
     ];
+    this.currentZoneId = 1;
+    this.visitedZones = new Set([1]);
 
-    // Tap-to-move destination
-    this.moveTarget = null;
-    this.raycaster = new THREE.Raycaster();
-    this.mouse = new THREE.Vector2();
+    // Walkable surface raycasting cache
+    this.walkableMeshes = [];
+    this.groundRaycaster = new THREE.Raycaster();
+    this.downVec = new THREE.Vector3(0, -1, 0);
 
-    // Virtual Joystick State
-    this.joystick = {
-      active: false,
-      touchId: null,
-      startX: 0,
-      startY: 0,
-      currX: 0,
-      currY: 0,
-      dirX: 0,
-      dirZ: 0
-    };
-
-    // Keyboard support
+    // Input State
     this.keys = {};
+    this.leftStick = { active: false, touchId: null, startX: 0, startY: 0, dirX: 0, dirZ: 0, mag: 0 };
+    this.rightLook = { active: false, touchId: null, lastX: 0, lastY: 0 };
+    this.mouseDragging = false;
+    this.lastMouse = { x: 0, y: 0 };
 
-    // 3D Groups
-    this.roadGroup = new THREE.Group();
-    this.heartsGroup = new THREE.Group();
-    this.activeHearts = [];
+    // Auto-hide HUD while walking
+    this.walkingTime = 0;
+    this.hudAutoHidden = false;
+    this.holdingContextAction = false;
+    this.sparkleCooldown = 0;
 
     this.initThree();
-    this.initLighting();
-    this.initCharacters();
-    this.initGuideArrow();
-    this.initActivityBeacon();
+    this.initManagers();
+    this.initCharactersAndRig();
+    this.initHandLinkFX();
     this.initControls();
     this.initUI();
 
-    // Start with Stage 1
-    this.loadStage(1);
+    this.loadContinuousWorld();
 
-    // Main Game Loop
     this.clock = new THREE.Clock();
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
   }
 
   // -----------------------------------------------------------------
-  // 1. Three.js Engine Setup
+  // 1. Three.js Renderer & Camera
   // -----------------------------------------------------------------
   initThree() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0e081c);
 
     const aspect = window.innerWidth / window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 200);
-    this.camera.position.set(0, 4.0, 8.5);
+    this.camera = new THREE.PerspectiveCamera(62, aspect, 0.08, 220);
+    this.scene.add(this.camera);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -309,17 +93,6 @@ class Game {
     this.renderer.toneMappingExposure = 1.15;
     this.container.appendChild(this.renderer.domElement);
 
-    this.controls = new THREE.OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
-    this.controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    this.controls.minDistance = 3.0;
-    this.controls.maxDistance = 22.0;
-    this.controls.target.set(0, 1.5, 0);
-
-    this.scene.add(this.roadGroup);
-    this.scene.add(this.heartsGroup);
-
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
@@ -327,1140 +100,900 @@ class Game {
     });
   }
 
-  // -----------------------------------------------------------------
-  // 2. Lighting & Audio
-  // -----------------------------------------------------------------
-  initLighting() {
+  initManagers() {
     this.lighting = new LightingManager(this.scene, this.renderer);
     this.audio = window.soundEngine || new SoundEngine();
+    this.speech = new SpeechBubbleManager();
+    this.ecosystem = new WorldEcosystem(this.scene, this);
+
+    // Add ecosystem bridges to walkable raycast list
+    this.ecosystem.bridgeMeshes.forEach(m => this.walkableMeshes.push(m));
   }
 
-  // -----------------------------------------------------------------
-  // 3. Playable Couple Characters
-  // -----------------------------------------------------------------
-  initCharacters() {
+  initCharactersAndRig() {
     this.boy = new CoupleCharacter('boy', this.coupleNames.boy, true);
     this.girl = new CoupleCharacter('girl', this.coupleNames.girl, false);
 
+    // Spawn at Stage 1 Grand Archway arrival overlooking the path
+    this.boy.position.set(-48.2, 1.42, 2.2);
+    this.boy.baseY = 1.42;
+    this.girl.position.set(-48.2, 1.42, 1.25);
+    this.girl.baseY = 1.42;
+
+    this.boy.setHoldingHands(this.isHoldingHands);
+    this.girl.setHoldingHands(this.isHoldingHands);
+
     this.scene.add(this.boy.group);
     this.scene.add(this.girl.group);
+
+    this.fpRig = new FirstPersonRig(this.camera);
+    this.applyPOVVisibility();
+  }
+
+  initHandLinkFX() {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xff80ab, transparent: true, opacity: 0.75 });
+    this.handLinkSpark = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), mat);
+    this.scene.add(this.handLinkSpark);
+  }
+
+  getActiveChar() {
+    return this.activeKey === 'boy' ? this.boy : this.girl;
+  }
+
+  getPartnerChar() {
+    return this.activeKey === 'boy' ? this.girl : this.boy;
+  }
+
+  applyPOVVisibility() {
+    const active = this.getActiveChar();
+    const partner = this.getPartnerChar();
+    const isFirst = this.povMode === 'first';
+
+    active.setFirstPersonHidden(isFirst);
+    partner.setFirstPersonHidden(false);
+    this.fpRig.setCharacterStyle(active.isBoy);
+
+    const reticle = document.getElementById('fps-reticle');
+    if (reticle) reticle.classList.toggle('visible', isFirst);
+
+    const povIcon = document.getElementById('pov-icon');
+    const povLabel = document.getElementById('pov-label');
+    if (povIcon) povIcon.textContent = isFirst ? '👁️' : '🎥';
+    if (povLabel) povLabel.textContent = isFirst ? '1st' : '3rd';
+
+    const swapLabel = document.getElementById('swap-label');
+    if (swapLabel) swapLabel.textContent = active.name;
   }
 
   // -----------------------------------------------------------------
-  // 4. Floating 3D Guide Arrow (Compass to Nearest Heart / Activity)
+  // 2. Load Continuous 7-Stage Blender Panel World
   // -----------------------------------------------------------------
-  initGuideArrow() {
-    this.arrowGroup = new THREE.Group();
-
-    const coneGeo = new THREE.ConeGeometry(0.18, 0.42, 16);
-    coneGeo.rotateX(Math.PI / 2);
-    this.arrowMat = new THREE.MeshStandardMaterial({
-      color: 0xff4081,
-      emissive: 0xff1744,
-      emissiveIntensity: 0.9,
-      roughness: 0.3
-    });
-    const coneMesh = new THREE.Mesh(coneGeo, this.arrowMat);
-    coneMesh.position.z = 0.24;
-
-    const stickGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.28, 12);
-    stickGeo.rotateX(Math.PI / 2);
-    const stickMat = new THREE.MeshStandardMaterial({
-      color: 0xffca28,
-      emissive: 0xffb300,
-      emissiveIntensity: 0.7
-    });
-    const stickMesh = new THREE.Mesh(stickGeo, stickMat);
-    stickMesh.position.z = -0.06;
-
-    this.arrowGroup.add(coneMesh);
-    this.arrowGroup.add(stickMesh);
-
-    // Floating heart symbol on top of arrow
-    const miniHeartShape = new THREE.Shape();
-    const x = 0, y = 0;
-    miniHeartShape.moveTo(x, y + 0.1);
-    miniHeartShape.bezierCurveTo(x, y + 0.18, x - 0.14, y + 0.24, x - 0.14, y + 0.12);
-    miniHeartShape.bezierCurveTo(x - 0.14, y + 0.04, x, y - 0.08, x, y - 0.14);
-    miniHeartShape.bezierCurveTo(x, y - 0.08, x + 0.14, y + 0.04, x + 0.14, y + 0.12);
-    miniHeartShape.bezierCurveTo(x + 0.14, y + 0.24, x, y + 0.18, x, y + 0.1);
-
-    const miniHeartGeo = new THREE.ShapeGeometry(miniHeartShape);
-    const miniHeartMat = new THREE.MeshBasicMaterial({ color: 0xff4081, side: THREE.DoubleSide });
-    const miniHeartMesh = new THREE.Mesh(miniHeartGeo, miniHeartMat);
-    miniHeartMesh.position.y = 0.22;
-    this.arrowGroup.add(miniHeartMesh);
-
-    this.arrowGroup.visible = false;
-    this.scene.add(this.arrowGroup);
-  }
-
-  // -----------------------------------------------------------------
-  // 5. 3D Glowing Activity Beacon (Appears at Stage Hotspot)
-  // -----------------------------------------------------------------
-  initActivityBeacon() {
-    this.beaconGroup = new THREE.Group();
-
-    // Glowing ground circle
-    const ringGeo = new THREE.RingGeometry(0.7, 0.95, 32);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xffca28,
-      transparent: true,
-      opacity: 0.85,
-      side: THREE.DoubleSide
-    });
-    this.beaconRing = new THREE.Mesh(ringGeo, ringMat);
-    this.beaconGroup.add(this.beaconRing);
-
-    // Vertical translucent beacon beam
-    const beamGeo = new THREE.CylinderGeometry(0.65, 0.65, 3.2, 24, 1, true);
-    beamGeo.translate(0, 1.6, 0);
-    const beamMat = new THREE.MeshBasicMaterial({
-      color: 0xffa000,
-      transparent: true,
-      opacity: 0.28,
-      side: THREE.DoubleSide
-    });
-    this.beaconBeam = new THREE.Mesh(beamGeo, beamMat);
-    this.beaconGroup.add(this.beaconBeam);
-
-    // Warm beacon light
-    this.beaconLight = new THREE.PointLight(0xffca28, 1.5, 6.0, 2.0);
-    this.beaconLight.position.set(0, 1.2, 0);
-    this.beaconGroup.add(this.beaconLight);
-
-    this.beaconGroup.visible = false;
-    this.scene.add(this.beaconGroup);
-  }
-
-  // -----------------------------------------------------------------
-  // 6. Extended Cobblestone Road & Accessible Heart Generator
-  // -----------------------------------------------------------------
-  generateRoadAndHearts(cfg) {
-    while (this.roadGroup.children.length > 0) {
-      const obj = this.roadGroup.children.pop();
-      if (obj.geometry) obj.geometry.dispose();
-    }
-    while (this.heartsGroup.children.length > 0) {
-      const obj = this.heartsGroup.children.pop();
-      if (obj.geometry) obj.geometry.dispose();
-    }
-    this.activeHearts = [];
-    this.heartsCollected = 0;
-    this.isActivityUnlocked = false;
-    this.inActivity = false;
-    this.updateHUD();
-
-    const waypoints = cfg.roadWaypoints;
-    if (!waypoints || waypoints.length < 2) return;
-
-    const curve = new THREE.CatmullRomCurve3(waypoints);
-    const numPoints = 80;
-    const curvePoints = curve.getPoints(numPoints);
-
-    const stoneGeo = new THREE.CylinderGeometry(0.42, 0.46, 0.06, 7);
-    const stoneMat1 = new THREE.MeshStandardMaterial({ color: 0x4a4358, roughness: 0.85 });
-    const stoneMat2 = new THREE.MeshStandardMaterial({ color: 0x625a72, roughness: 0.82 });
-    const lanternMat = new THREE.MeshStandardMaterial({
-      color: 0xffca28,
-      emissive: 0xffa000,
-      emissiveIntensity: 1.4,
-      roughness: 0.2
-    });
-
-    for (let i = 0; i < curvePoints.length; i += 2) {
-      const pt = curvePoints[i];
-      const tangent = curve.getTangent(i / curvePoints.length);
-      const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
-
-      const stone1 = new THREE.Mesh(stoneGeo, (i % 4 === 0) ? stoneMat1 : stoneMat2);
-      stone1.position.copy(pt);
-      stone1.position.y += 0.02;
-      stone1.rotation.y = (i * 0.4);
-      stone1.receiveShadow = true;
-      this.roadGroup.add(stone1);
-
-      const leftOffset = normal.clone().multiplyScalar(0.45);
-      const rightOffset = normal.clone().multiplyScalar(-0.45);
-
-      const stoneLeft = new THREE.Mesh(stoneGeo, stoneMat1);
-      stoneLeft.position.copy(pt).add(leftOffset);
-      stoneLeft.position.y += 0.015;
-      stoneLeft.scale.set(0.75, 0.9, 0.75);
-      stoneLeft.receiveShadow = true;
-      this.roadGroup.add(stoneLeft);
-
-      const stoneRight = new THREE.Mesh(stoneGeo, stoneMat2);
-      stoneRight.position.copy(pt).add(rightOffset);
-      stoneRight.position.y += 0.015;
-      stoneRight.scale.set(0.75, 0.9, 0.75);
-      stoneRight.receiveShadow = true;
-      this.roadGroup.add(stoneRight);
-
-      if (i > 0 && i % 16 === 0) {
-        const side = (i % 32 === 0) ? leftOffset : rightOffset;
-        const lampPos = pt.clone().add(side.multiplyScalar(2.0));
-        lampPos.y += 0.25;
-
-        const lampMesh = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), lanternMat);
-        lampMesh.position.copy(lampPos);
-        this.roadGroup.add(lampMesh);
-
-        const pLight = new THREE.PointLight(0xffb74d, 0.8, 3.5, 2.0);
-        pLight.position.copy(lampPos);
-        this.roadGroup.add(pLight);
-      }
-    }
-
-    // Spawn 6 Easily Accessible Floating Glowing Hearts
-    const heartShape = new THREE.Shape();
-    const hx = 0, hy = 0;
-    heartShape.moveTo(hx, hy + 0.25);
-    heartShape.bezierCurveTo(hx, hy + 0.45, hx - 0.35, hy + 0.60, hx - 0.35, hy + 0.30);
-    heartShape.bezierCurveTo(hx - 0.35, hy + 0.10, hx, hy - 0.20, hx, hy - 0.35);
-    heartShape.bezierCurveTo(hx, hy - 0.20, hx + 0.35, hy + 0.10, hx + 0.35, hy + 0.30);
-    heartShape.bezierCurveTo(hx + 0.35, hy + 0.60, hx, hy + 0.45, hx, hy + 0.25);
-
-    const extrudeSettings = {
-      depth: 0.14,
-      bevelEnabled: true,
-      bevelSegments: 4,
-      steps: 1,
-      bevelSize: 0.06,
-      bevelThickness: 0.06
-    };
-    const heartGeo = new THREE.ExtrudeGeometry(heartShape, extrudeSettings);
-    heartGeo.center();
-
-    for (let h = 0; h < this.totalHearts; h++) {
-      const t = 0.08 + (h / (this.totalHearts - 1)) * 0.84;
-      const roadPos = curve.getPoint(t);
-
-      const heartMat = new THREE.MeshStandardMaterial({
-        color: 0xff3377,
-        emissive: 0xff1744,
-        emissiveIntensity: 0.85,
-        roughness: 0.25,
-        metalness: 0.1
-      });
-
-      const heartMesh = new THREE.Mesh(heartGeo, heartMat);
-      heartMesh.position.set(roadPos.x, roadPos.y + 0.85, roadPos.z);
-      heartMesh.scale.set(0.65, 0.65, 0.65);
-      heartMesh.castShadow = true;
-
-      const heartLight = new THREE.PointLight(0xff4081, 1.2, 4.0, 2.0);
-      heartLight.position.set(0, 0, 0);
-      heartMesh.add(heartLight);
-
-      this.heartsGroup.add(heartMesh);
-      this.activeHearts.push({
-        id: h,
-        mesh: heartMesh,
-        initialY: heartMesh.position.y,
-        basePos: roadPos.clone(),
-        collected: false,
-        pulseOffset: h * 1.05
-      });
-    }
-
-    // Setup Activity Beacon
-    if (cfg.activity) {
-      this.beaconGroup.position.copy(cfg.activity.pos);
-      this.beaconGroup.visible = true;
-    }
-
-    this.arrowGroup.visible = true;
-  }
-
-  // -----------------------------------------------------------------
-  // 7. Stage Loading & Doll Stripping
-  // -----------------------------------------------------------------
-  loadStage(stageId) {
-    const cfg = this.stageConfigs.find(s => s.id === stageId);
-    if (!cfg) return;
-
-    this.currentStageId = stageId;
-    this.isAllPanelMode = false;
-    this.inActivity = false;
-
-    // Reset Character Poses & Positions
-    this.boy.setSitting(false);
-    this.girl.setSitting(false);
-    this.boy.setMarshmallowStick(false);
-    this.girl.setMarshmallowStick(false);
-    this.boy.setPetting(false);
-    this.girl.setPetting(false);
-
-    this.boy.position.copy(cfg.boyPos);
-    this.boy.baseY = cfg.boyPos.y;
-    this.boy.rotation.set(0, 0, 0);
-
-    this.girl.position.copy(cfg.girlPos);
-    this.girl.baseY = cfg.girlPos.y;
-    this.girl.rotation.set(0, 0, 0);
-
-    // Camera Framing
-    this.camera.position.copy(cfg.camPos);
-    this.controls.target.copy(cfg.camLook);
-    this.controls.update();
-
-    // Hide any active activity modals & prompts
-    const promptWrap = document.getElementById('activity-prompt-wrap');
-    if (promptWrap) promptWrap.classList.remove('visible');
-    const actModal = document.getElementById('activity-dialog-modal');
-    if (actModal) actModal.classList.remove('show');
-
-    // Generate Stage Road & Collectables
-    this.generateRoadAndHearts(cfg);
-
-    // Update Atmosphere for current stage
-    if (this.lighting) {
-      this.lighting.updateStageAtmosphere(stageId);
-    }
-
-    if (this.currentModel) this.currentModel.visible = false;
-    if (this.panelModel) this.panelModel.visible = false;
-
-    if (this.stageCache[stageId]) {
-      this.currentModel = this.stageCache[stageId];
-      this.currentModel.visible = true;
-      this.updateHUD();
-      return;
-    }
-
+  loadContinuousWorld() {
     const loader = new THREE.GLTFLoader();
     const loadingScreen = document.getElementById('loading-screen');
     const loadingText = document.getElementById('loading-text');
-    if (loadingScreen) loadingScreen.classList.remove('hidden');
+    const progressFill = document.getElementById('progress-fill');
 
     loader.load(
-      cfg.file + "?v=8",
+      './stage_panel.glb?v=12',
       (gltf) => {
-        const model = gltf.scene;
-        model.traverse((child) => {
-          if (child.isMesh) {
-            child.castShadow = true;
-            child.receiveShadow = true;
-            const nm = child.name.toLowerCase();
-            if (nm.includes('boy') || nm.includes('girl') || nm.includes('camper') || nm.includes('explorer') || nm.includes('doll')) {
-              child.visible = false;
+        const world = gltf.scene;
+        world.traverse((child) => {
+          if (!child.isMesh) return;
+          const nm = child.name.toLowerCase();
+          const matName = child.material && child.material.name ? child.material.name.toLowerCase() : '';
+
+          // Remove any leftover static dolls
+          if (nm.includes('boy') || nm.includes('girl') || nm.includes('camper') || nm.includes('explorer') || nm.includes('doll')) {
+            child.visible = false;
+            return;
+          }
+
+          // Make Blender weather/mist puffs wispy translucent so 1st-person vision is crystal clear
+          if (nm.includes('weather') || nm.includes('mist') || nm.includes('rain') || matName.includes('haze') || matName.includes('mist')) {
+            if (child.material) {
+              child.material = child.material.clone();
+              child.material.transparent = true;
+              child.material.opacity = 0.14;
+              child.material.depthWrite = false;
             }
+            child.castShadow = false;
+            return;
+          }
+
+          child.castShadow = true;
+          child.receiveShadow = true;
+
+          // Register ground, cliffs, bridges, stones, terraces for terrain height & sound detection
+          const isWalkable =
+            nm.includes('meadow') || nm.includes('island') || nm.includes('cliff') ||
+            nm.includes('terrace') || nm.includes('plateau') || nm.includes('surface') ||
+            nm.includes('plank') || nm.includes('bridge') || nm.includes('stone') ||
+            nm.includes('path') || nm.includes('tile') || nm.includes('clearing') ||
+            nm.includes('river') || nm.includes('stream') || nm.includes('bank') ||
+            nm.includes('mound') || nm.includes('cake hill');
+
+          if (isWalkable) {
+            if (nm.includes('plank') || nm.includes('bridge')) {
+              child.userData.terrain = 'wood';
+            } else if (nm.includes('stone') || nm.includes('tile') || nm.includes('path')) {
+              child.userData.terrain = 'stone';
+            } else if (nm.includes('cake') || nm.includes('wafer') || nm.includes('pink')) {
+              child.userData.terrain = 'candy';
+            } else {
+              child.userData.terrain = 'grass';
+            }
+            this.walkableMeshes.push(child);
           }
         });
 
-        this.stageCache[stageId] = model;
-        this.currentModel = model;
-        this.scene.add(model);
+        this.worldModel = world;
+        this.scene.add(world);
+
+        // Snap characters onto exact terrain height on initial load
+        this.snapToTerrain(this.boy);
+        this.snapToTerrain(this.girl);
 
         if (loadingScreen) loadingScreen.classList.add('hidden');
-        this.updateHUD();
+        this.refreshMapDrawer();
       },
       (xhr) => {
-        if (xhr.total > 0 && loadingText) {
+        if (xhr.total > 0) {
           const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-          loadingText.textContent = `Loading ${cfg.name}: ${pct}%`;
+          if (loadingText) loadingText.textContent = `Loading world: ${pct}%`;
+          if (progressFill) progressFill.style.width = `${pct}%`;
         }
       },
       (err) => {
-        console.error('Error loading stage GLB:', err);
+        console.error('Error loading continuous world GLB:', err);
         if (loadingScreen) loadingScreen.classList.add('hidden');
       }
     );
   }
 
-  // -----------------------------------------------------------------
-  // 8. Load 7-Stage World Panel View
-  // -----------------------------------------------------------------
-  loadAllStagesPanel() {
-    this.isAllPanelMode = true;
-    if (this.currentModel) this.currentModel.visible = false;
+  sampleTerrain(x, z, currentY) {
+    if (this.walkableMeshes.length === 0) return { hit: true, y: 1.42, terrain: 'grass' };
 
-    this.camera.position.set(0, 14, 38);
-    this.controls.target.set(0, 0, 0);
-    this.controls.update();
+    this.groundRaycaster.set(new THREE.Vector3(x, currentY + 1.8, z), this.downVec);
+    this.groundRaycaster.far = 5.0;
+    const hits = this.groundRaycaster.intersectObjects(this.walkableMeshes, false);
 
-    if (this.panelModel) {
-      this.panelModel.visible = true;
-      this.updateHUD();
-      return;
+    if (hits.length > 0) {
+      const topHit = hits[0];
+      const nm = topHit.object.name ? topHit.object.name.toLowerCase() : '';
+      // Avoid stepping into deep water/river base when not on a bridge plank
+      if ((nm.includes('river base') || nm.includes('lagoon')) && topHit.point.y < 0.7) {
+        return { hit: false, y: currentY, terrain: 'water' };
+      }
+      const terrain = topHit.object.userData.terrain || (x > 38 ? 'candy' : 'grass');
+      return { hit: true, y: topHit.point.y, terrain };
     }
+    return { hit: false, y: currentY, terrain: 'grass' };
+  }
 
-    const loader = new THREE.GLTFLoader();
-    const loadingScreen = document.getElementById('loading-screen');
-    if (loadingScreen) loadingScreen.classList.remove('hidden');
-
-    loader.load('./stage_panel.glb?v=8', (gltf) => {
-      const model = gltf.scene;
-      model.traverse(c => {
-        if (c.isMesh) {
-          c.castShadow = true;
-          c.receiveShadow = true;
-          const nm = c.name.toLowerCase();
-          if (nm.includes('boy') || nm.includes('girl') || nm.includes('camper') || nm.includes('explorer') || nm.includes('doll')) {
-            c.visible = false;
-          }
-        }
-      });
-      this.panelModel = model;
-      this.scene.add(model);
-      if (loadingScreen) loadingScreen.classList.add('hidden');
-      this.updateHUD();
-    });
+  snapToTerrain(char) {
+    const res = this.sampleTerrain(char.position.x, char.position.z, char.position.y + 1.0);
+    if (res.hit) {
+      char.position.y = res.y;
+      char.baseY = res.y;
+      char.currentTerrain = res.terrain;
+    }
   }
 
   // -----------------------------------------------------------------
-  // 9. Single Master Virtual Thumbstick & Tap-To-Move
+  // 3. Universal Controls (Desktop PointerLock + Dual-Thumb Touch)
   // -----------------------------------------------------------------
   initControls() {
-    const joystickZone = document.getElementById('joystick-zone');
-    const joystickKnob = document.getElementById('joystick-knob');
+    const canvas = this.renderer.domElement;
 
-    if (joystickZone && joystickKnob) {
+    // Desktop Pointer Lock + Mouse Look
+    canvas.addEventListener('click', () => {
+      if (this.isMapOpen) return;
+      const intro = document.getElementById('title-intro-popup');
+      if (intro && !intro.classList.contains('fade-out')) return;
+      if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+        try { canvas.requestPointerLock(); } catch (e) {}
+      }
+    });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (document.pointerLockElement !== canvas) {
+        this.mouseDragging = true;
+        this.lastMouse = { x: e.clientX, y: e.clientY };
+      }
+    });
+    window.addEventListener('mouseup', () => { this.mouseDragging = false; });
+
+    window.addEventListener('mousemove', (e) => {
+      this.wakeHUD();
+      const sens = 0.0024 * this.lookSensitivity;
+      if (document.pointerLockElement === canvas) {
+        this.cameraYaw -= e.movementX * sens;
+        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - e.movementY * sens, -1.15, 1.05);
+      } else if (this.mouseDragging) {
+        const dx = e.clientX - this.lastMouse.x;
+        const dy = e.clientY - this.lastMouse.y;
+        this.lastMouse = { x: e.clientX, y: e.clientY };
+        this.cameraYaw -= dx * sens * 1.4;
+        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * sens * 1.4, -1.15, 1.05);
+      }
+    });
+
+    // Mobile Left Thumbstick (Move + Outer Ring Sprint)
+    const leftZone = document.getElementById('left-thumb-zone');
+    const knob = document.getElementById('joystick-knob');
+    if (leftZone && knob) {
       const maxDist = 42;
-
-      const onTouchStart = (e) => {
-        const touch = e.changedTouches ? e.changedTouches[0] : e;
-        const rect = joystickZone.getBoundingClientRect();
-        this.joystick.active = true;
-        this.joystick.touchId = touch.identifier !== undefined ? touch.identifier : 'mouse';
-        this.joystick.startX = rect.left + rect.width / 2;
-        this.joystick.startY = rect.top + rect.height / 2;
-        this.moveTarget = null;
-        onTouchMove(e);
+      const startLeft = (e) => {
+        e.preventDefault();
+        this.wakeHUD();
+        const t = e.changedTouches ? e.changedTouches[0] : e;
+        const rect = leftZone.getBoundingClientRect();
+        this.leftStick.active = true;
+        this.leftStick.touchId = t.identifier !== undefined ? t.identifier : 'mouse';
+        this.leftStick.startX = rect.left + rect.width / 2;
+        this.leftStick.startY = rect.top + rect.height / 2;
+        moveLeft(e);
       };
-
-      const onTouchMove = (e) => {
-        if (!this.joystick.active) return;
-        let touch = null;
+      const moveLeft = (e) => {
+        if (!this.leftStick.active) return;
+        let t = null;
         if (e.changedTouches) {
           for (let i = 0; i < e.changedTouches.length; i++) {
-            if (e.changedTouches[i].identifier === this.joystick.touchId) {
-              touch = e.changedTouches[i];
-              break;
-            }
+            if (e.changedTouches[i].identifier === this.leftStick.touchId) { t = e.changedTouches[i]; break; }
           }
-        } else {
-          touch = e;
+        } else t = e;
+        if (!t) return;
+
+        const dx = t.clientX - this.leftStick.startX;
+        const dy = t.clientY - this.leftStick.startY;
+        const dist = Math.hypot(dx, dy);
+        const ang = Math.atan2(dy, dx);
+        const clamped = Math.min(dist, maxDist);
+        const kx = Math.cos(ang) * clamped;
+        const ky = Math.sin(ang) * clamped;
+        knob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+        this.leftStick.dirX = kx / maxDist;
+        this.leftStick.dirZ = ky / maxDist;
+        this.leftStick.mag = clamped / maxDist;
+      };
+      const endLeft = (e) => {
+        if (e.changedTouches && this.leftStick.touchId !== 'mouse') {
+          let found = false;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === this.leftStick.touchId) found = true;
+          }
+          if (!found) return;
         }
-        if (!touch) return;
-
-        const deltaX = touch.clientX - this.joystick.startX;
-        const deltaY = touch.clientY - this.joystick.startY;
-        const dist = Math.hypot(deltaX, deltaY);
-        const angle = Math.atan2(deltaY, deltaX);
-
-        const clampedDist = Math.min(dist, maxDist);
-        const knobX = Math.cos(angle) * clampedDist;
-        const knobY = Math.sin(angle) * clampedDist;
-
-        joystickKnob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
-
-        this.joystick.dirX = knobX / maxDist;
-        this.joystick.dirZ = knobY / maxDist;
+        this.leftStick.active = false;
+        this.leftStick.dirX = 0;
+        this.leftStick.dirZ = 0;
+        this.leftStick.mag = 0;
+        knob.style.transform = 'translate(-50%, -50%)';
       };
 
-      const onTouchEnd = () => {
-        this.joystick.active = false;
-        this.joystick.dirX = 0;
-        this.joystick.dirZ = 0;
-        joystickKnob.style.transform = `translate(-50%, -50%)`;
-      };
-
-      joystickZone.addEventListener('touchstart', onTouchStart, { passive: false });
-      window.addEventListener('touchmove', onTouchMove, { passive: false });
-      window.addEventListener('touchend', onTouchEnd);
-      window.addEventListener('touchcancel', onTouchEnd);
-
-      joystickZone.addEventListener('mousedown', onTouchStart);
-      window.addEventListener('mousemove', (e) => { if (this.joystick.active) onTouchMove(e); });
-      window.addEventListener('mouseup', onTouchEnd);
+      leftZone.addEventListener('touchstart', startLeft, { passive: false });
+      window.addEventListener('touchmove', moveLeft, { passive: false });
+      window.addEventListener('touchend', endLeft);
+      window.addEventListener('touchcancel', endLeft);
+      leftZone.addEventListener('mousedown', startLeft);
+      window.addEventListener('mousemove', (e) => { if (this.leftStick.active && this.leftStick.touchId === 'mouse') moveLeft(e); });
+      window.addEventListener('mouseup', () => { if (this.leftStick.touchId === 'mouse') endLeft({}); });
     }
 
-    // Tap to move
-    this.container.addEventListener('pointerdown', (e) => {
-      if (e.target !== this.renderer.domElement) return;
-      if (this.joystick.active || this.inActivity) return;
+    // Mobile Right Thumb 360° Look Pad
+    const rightZone = document.getElementById('right-look-zone');
+    if (rightZone) {
+      rightZone.addEventListener('touchstart', (e) => {
+        const t = e.changedTouches[0];
+        this.rightLook.active = true;
+        this.rightLook.touchId = t.identifier;
+        this.rightLook.lastX = t.clientX;
+        this.rightLook.lastY = t.clientY;
+        this.wakeHUD();
+      }, { passive: true });
 
-      const rect = this.renderer.domElement.getBoundingClientRect();
-      this.mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      this.mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
-      this.raycaster.setFromCamera(this.mouse, this.camera);
-
-      const targets = [];
-      if (this.currentModel) targets.push(this.currentModel);
-      targets.push(this.roadGroup);
-
-      const intersects = this.raycaster.intersectObjects(targets, true);
-      if (intersects.length > 0) {
-        const hit = intersects[0];
-        if (hit.point) {
-          this.moveTarget = new THREE.Vector3(hit.point.x, this.boy.position.y, hit.point.z);
-          this.spawnTapRing(hit.point);
-          if (this.audio) this.audio.playFootstep();
+      window.addEventListener('touchmove', (e) => {
+        if (!this.rightLook.active) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          const t = e.changedTouches[i];
+          if (t.identifier === this.rightLook.touchId) {
+            const dx = t.clientX - this.rightLook.lastX;
+            const dy = t.clientY - this.rightLook.lastY;
+            this.rightLook.lastX = t.clientX;
+            this.rightLook.lastY = t.clientY;
+            const sens = 0.005 * this.lookSensitivity;
+            this.cameraYaw -= dx * sens;
+            this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * sens, -1.15, 1.05);
+          }
         }
-      }
-    });
+      }, { passive: true });
 
+      const endRight = (e) => {
+        for (let i = 0; i < e.changedTouches.length; i++) {
+          if (e.changedTouches[i].identifier === this.rightLook.touchId) {
+            this.rightLook.active = false;
+          }
+        }
+      };
+      window.addEventListener('touchend', endRight);
+      window.addEventListener('touchcancel', endRight);
+    }
+
+    // Keyboard Controls
     window.addEventListener('keydown', (e) => {
-      this.keys[e.key.toLowerCase()] = true;
-      this.moveTarget = null;
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      this.keys[k] = true;
+      this.wakeHUD();
+
+      if (k === 'v') this.togglePOV();
+      else if (k === 'tab') { e.preventDefault(); this.swapPOVCharacter(); }
+      else if (k === 'h') this.toggleHoldHands();
+      else if (k === 'm') this.toggleMapDrawer();
+      else if (k === ' ') { e.preventDefault(); this.triggerJump(); }
+      else if (k === 'e') {
+        this.holdingContextAction = true;
+        this.handleContextInteractPress();
+      }
     });
+
     window.addEventListener('keyup', (e) => {
-      this.keys[e.key.toLowerCase()] = false;
+      const k = e.key.toLowerCase();
+      this.keys[k] = false;
+      if (k === 'e') this.holdingContextAction = false;
     });
   }
 
-  spawnTapRing(pt) {
-    const ringGeo = new THREE.RingGeometry(0.15, 0.28, 24);
-    ringGeo.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({
-      color: 0xff3377,
-      transparent: true,
-      opacity: 0.9,
-      side: THREE.DoubleSide
-    });
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.position.set(pt.x, pt.y + 0.05, pt.z);
-    this.scene.add(ring);
-
-    let progress = 0;
-    const expandAnim = () => {
-      progress += 0.05;
-      ring.scale.set(1 + progress * 2.2, 1, 1 + progress * 2.2);
-      ringMat.opacity = Math.max(0, 0.9 - progress);
-      if (progress < 1) {
-        requestAnimationFrame(expandAnim);
-      } else {
-        this.scene.remove(ring);
-        ringGeo.dispose();
-        ringMat.dispose();
-      }
-    };
-    requestAnimationFrame(expandAnim);
-  }
-
   // -----------------------------------------------------------------
-  // 10. Interactive Land Activities Execution
-  // -----------------------------------------------------------------
-  startStageActivity() {
-    const cfg = this.stageConfigs.find(s => s.id === this.currentStageId);
-    if (!cfg || !cfg.activity) return;
-
-    this.inActivity = true;
-    this.activeActivity = cfg.activity;
-    this.moveTarget = null;
-
-    // Hide Prompt
-    const promptWrap = document.getElementById('activity-prompt-wrap');
-    if (promptWrap) promptWrap.classList.remove('visible');
-
-    // Smoothly step couple to activity spot
-    const act = cfg.activity;
-    this.boy.position.set(act.pos.x - 0.55, act.pos.y, act.pos.z + 0.2);
-    this.girl.position.set(act.pos.x + 0.55, act.pos.y, act.pos.z + 0.2);
-
-    // Look at activity focus
-    this.boy.rotation.y = 0.4;
-    this.girl.rotation.y = -0.4;
-
-    // Trigger Activity Specific Animations
-    if (act.type === 'camping') {
-      this.boy.setSitting(true);
-      this.girl.setSitting(true);
-      this.boy.setMarshmallowStick(true);
-      this.girl.setMarshmallowStick(true);
-    } else if (act.type === 'mushroom') {
-      this.boy.jump(11.5);
-      this.girl.jump(11.5);
-    } else if (act.type === 'bench') {
-      this.boy.setSitting(true);
-      this.girl.setSitting(true);
-    } else if (act.type === 'fox') {
-      this.boy.setPetting(true);
-      this.girl.setPetting(true);
-    } else if (act.type === 'archway') {
-      this.boy.dance();
-      this.girl.dance();
-      this.triggerHeartCelebration(20);
-    } else if (act.type === 'cake') {
-      this.boy.dance();
-      this.girl.dance();
-      this.triggerHeartCelebration(25);
-    }
-
-    // Smooth Camera Transition to cinematic perspective
-    this.camera.position.copy(act.camPos);
-    this.controls.target.copy(act.camLook);
-    this.controls.update();
-
-    // Play Sound & Celebrations
-    this.triggerHeartCelebration(14);
-    if (this.audio) this.audio.playFanfare();
-
-    // Show Cinematic Dialog Card
-    const modal = document.getElementById('activity-dialog-modal');
-    const icon = document.getElementById('act-modal-icon');
-    const title = document.getElementById('act-modal-title');
-    const stage = document.getElementById('act-modal-stage');
-    const boyName = document.getElementById('act-boy-name');
-    const girlName = document.getElementById('act-girl-name');
-    const storyDiv = document.getElementById('act-modal-story');
-
-    if (modal) {
-      if (icon) icon.textContent = act.icon;
-      if (title) title.textContent = act.name;
-      if (stage) stage.textContent = cfg.name;
-      if (storyDiv) {
-        storyDiv.innerHTML = `
-          <p class="dialogue-line"><strong>${this.coupleNames.boy}</strong>: "${act.story.boy}"</p>
-          <p class="dialogue-line"><strong>${this.coupleNames.girl}</strong>: "${act.story.girl}" 💖</p>
-        `;
-      }
-      modal.classList.add('show');
-    }
-  }
-
-  resumeExploration() {
-    this.inActivity = false;
-    const modal = document.getElementById('activity-dialog-modal');
-    if (modal) modal.classList.remove('show');
-
-    // Restore characters
-    this.boy.setSitting(false);
-    this.girl.setSitting(false);
-    this.boy.setMarshmallowStick(false);
-    this.girl.setMarshmallowStick(false);
-    this.boy.setPetting(false);
-    this.girl.setPetting(false);
-
-    // Restore default camera
-    const cfg = this.stageConfigs.find(s => s.id === this.currentStageId);
-    if (cfg) {
-      this.camera.position.copy(cfg.camPos);
-      this.controls.target.copy(cfg.camLook);
-      this.controls.update();
-    }
-  }
-
-  // -----------------------------------------------------------------
-  // 11. Modern App HUD & Action Buttons
+  // 4. UI Bindings & Collapsible Map Drawer
   // -----------------------------------------------------------------
   initUI() {
-    // 0. Title Intro Pop-up: "Scotland Of East"
     const titlePopup = document.getElementById('title-intro-popup');
-    const btnStart = document.getElementById('btn-start-adventure');
+    const titleCoupleSub = document.getElementById('title-couple-sub');
+    if (titleCoupleSub) {
+      titleCoupleSub.textContent = `A Seamless First-Person & Couple Journey for ${this.coupleNames.boy} & ${this.coupleNames.girl}`;
+    }
 
-    const dismissTitle = () => {
+    const dismissIntro = () => {
       if (titlePopup && !titlePopup.classList.contains('fade-out')) {
         titlePopup.classList.add('fade-out');
         if (this.audio) {
-          if (typeof this.audio.init === 'function') this.audio.init();
+          this.audio.init();
           this.audio.playChime(660);
         }
-        this.triggerHeartCelebration(16);
+        setTimeout(() => {
+          this.speech.say(this.getPartnerChar(), `Look at the Grand Archway ahead, ${this.getActiveChar().name}! Let's explore together!`, 4600);
+        }, 700);
       }
     };
+    const btnStart = document.getElementById('btn-start-adventure');
+    if (btnStart) btnStart.addEventListener('click', dismissIntro);
+    if (titlePopup) titlePopup.addEventListener('click', dismissIntro);
 
-    if (btnStart) btnStart.addEventListener('click', dismissTitle);
-    if (titlePopup) titlePopup.addEventListener('click', dismissTitle);
+    // Top HUD Actions
+    document.getElementById('btn-pov')?.addEventListener('click', () => this.togglePOV());
+    document.getElementById('btn-swap')?.addEventListener('click', () => this.swapPOVCharacter());
+    document.getElementById('btn-mood')?.addEventListener('click', () => this.toggleDayNight());
+    document.getElementById('btn-map')?.addEventListener('click', () => this.toggleMapDrawer());
 
-    // 1. Hold Hands Toggle Button
-    const btnHoldHands = document.getElementById('btn-hold-hands');
-    const handsLabel = document.getElementById('hands-label');
-    if (btnHoldHands) {
-      btnHoldHands.addEventListener('click', () => {
-        this.isHoldingHands = !this.isHoldingHands;
-        if (this.isHoldingHands) {
-          btnHoldHands.classList.add('holding');
-          if (handsLabel) handsLabel.textContent = "Holding Hands";
-          this.audio.playChime(660);
-          this.triggerHeartCelebration(10);
-        } else {
-          btnHoldHands.classList.remove('holding');
-          if (handsLabel) handsLabel.textContent = "Hold Hands";
-        }
-      });
+    // Mobile / Action Buttons
+    document.getElementById('btn-jump')?.addEventListener('click', () => this.triggerJump());
+    document.getElementById('btn-hold-hands')?.addEventListener('click', () => this.toggleHoldHands());
+
+    // Contextual Proximity Action Button (Tap or Hold for marshmallow!)
+    const ctxBtn = document.getElementById('btn-context-action');
+    if (ctxBtn) {
+      const pressDown = (e) => {
+        e.preventDefault();
+        this.holdingContextAction = true;
+        this.handleContextInteractPress();
+      };
+      const pressUp = () => { this.holdingContextAction = false; };
+      ctxBtn.addEventListener('touchstart', pressDown, { passive: false });
+      ctxBtn.addEventListener('touchend', pressUp);
+      ctxBtn.addEventListener('mousedown', pressDown);
+      window.addEventListener('mouseup', pressUp);
     }
 
-    // 2. Hop / Jump Button
-    const btnJump = document.getElementById('btn-jump');
-    if (btnJump) {
-      btnJump.addEventListener('click', () => {
-        const strength = (this.currentStageId === 4) ? 11.5 : 7.5;
-        this.boy.jump(strength);
-        this.girl.jump(strength);
-        this.audio.playFootstep();
-      });
-    }
-
-    // 3. Kiss / Emote Button
-    const btnKiss = document.getElementById('btn-kiss');
-    if (btnKiss) {
-      btnKiss.addEventListener('click', () => {
-        this.boy.dance();
-        this.girl.dance();
-        this.triggerHeartCelebration(16);
-        this.audio.playFanfare();
-      });
-    }
-
-    // 4. Night Glow / Daylight Toggle Button
-    const btnMood = document.getElementById('btn-mood');
-    const moodIcon = document.getElementById('mood-icon');
-    const moodText = document.getElementById('mood-text');
-    if (btnMood) {
-      btnMood.addEventListener('click', () => {
-        const res = this.lighting.toggleMode();
-        if (res.isNight) {
-          if (moodIcon) moodIcon.textContent = "🌙";
-          if (moodText) moodText.textContent = "Night";
-        } else {
-          if (moodIcon) moodIcon.textContent = "☀️";
-          if (moodText) moodText.textContent = "Day";
-        }
-        this.audio.playFootstep();
-      });
-    }
-
-    // 5. Photo Snapshot Button
-    const btnPhoto = document.getElementById('btn-photo');
-    const photoFlash = document.getElementById('photo-flash');
-    if (btnPhoto) {
-      btnPhoto.addEventListener('click', () => {
-        if (photoFlash) {
-          photoFlash.classList.add('flash');
-          setTimeout(() => photoFlash.classList.remove('flash'), 180);
-        }
-        this.audio.playChime(880);
-      });
-    }
-
-    // 6. Sound Toggle Button
-    const btnSound = document.getElementById('btn-sound');
-    if (btnSound) {
-      btnSound.addEventListener('click', () => {
-        const enabled = this.audio.toggle();
-        btnSound.textContent = enabled ? '🎵' : '🔇';
-      });
-    }
-
-    // 7. Dynamic Activity Hotspot CTA Button
-    const btnActivityPrompt = document.getElementById('activity-prompt-btn');
-    if (btnActivityPrompt) {
-      btnActivityPrompt.addEventListener('click', () => {
-        this.startStageActivity();
-      });
-    }
-
-    // 8. Activity Dialog Modal Buttons
-    const btnActPhoto = document.getElementById('btn-act-photo');
-    if (btnActPhoto) {
-      btnActPhoto.addEventListener('click', () => {
-        if (photoFlash) {
-          photoFlash.classList.add('flash');
-          setTimeout(() => photoFlash.classList.remove('flash'), 180);
-        }
-        this.audio.playChime(880);
-      });
-    }
-
-    const btnActResume = document.getElementById('btn-act-resume');
-    if (btnActResume) {
-      btnActResume.addEventListener('click', () => {
-        this.resumeExploration();
-      });
-    }
-
-    const btnActNext = document.getElementById('btn-act-next');
-    if (btnActNext) {
-      btnActNext.addEventListener('click', () => {
-        this.resumeExploration();
-        const nextId = (this.currentStageId % 7) + 1;
-        this.loadStage(nextId);
-        const stagePills = document.querySelectorAll('.stage-nav-pill, .stage-nav-btn');
-        stagePills.forEach(p => {
-          if (p.dataset.id === String(nextId)) p.classList.add('active');
-          else p.classList.remove('active');
-        });
-      });
-    }
-
-    // 9. Settings Modal
-    const btnSettings = document.getElementById('btn-settings');
-    const modalSettings = document.getElementById('modal-settings');
-    const btnSaveCouple = document.getElementById('btn-save-couple');
-    const inputBoy = document.getElementById('input-boy-name');
-    const inputGirl = document.getElementById('input-girl-name');
-
-    if (btnSettings && modalSettings) {
-      btnSettings.addEventListener('click', () => {
-        if (inputBoy) inputBoy.value = this.coupleNames.boy;
-        if (inputGirl) inputGirl.value = this.coupleNames.girl;
-        modalSettings.classList.add('show');
-      });
-
-      if (btnSaveCouple) {
-        btnSaveCouple.addEventListener('click', () => {
-          if (inputBoy && inputBoy.value.trim()) {
-            this.coupleNames.boy = inputBoy.value.trim();
-            localStorage.setItem('twohearts_boy_name', this.coupleNames.boy);
-            this.boy.name = this.coupleNames.boy;
-          }
-          if (inputGirl && inputGirl.value.trim()) {
-            this.coupleNames.girl = inputGirl.value.trim();
-            localStorage.setItem('twohearts_girl_name', this.coupleNames.girl);
-            this.girl.name = this.coupleNames.girl;
-          }
-          modalSettings.classList.remove('show');
-          this.audio.playChime(523);
-        });
-      }
-    }
-
-    // 10. Stage Navigation Bar Pills
-    const stagePills = document.querySelectorAll('.stage-nav-pill, .stage-nav-btn');
-    stagePills.forEach(pill => {
-      pill.addEventListener('click', () => {
-        stagePills.forEach(p => p.classList.remove('active'));
-        pill.classList.add('active');
-
-        const stageId = pill.dataset.id;
-        if (stageId === 'all') {
-          this.loadAllStagesPanel();
-        } else {
-          this.loadStage(parseInt(stageId, 10));
-        }
-        this.audio.playFootstep();
-      });
+    // Drawer Controls
+    document.getElementById('btn-close-drawer')?.addEventListener('click', () => this.toggleMapDrawer(false));
+    document.getElementById('map-drawer')?.addEventListener('click', (e) => {
+      if (e.target.id === 'map-drawer') this.toggleMapDrawer(false);
     });
 
-    // 11. Victory Modal Next Stage Button
-    const btnNextStage = document.getElementById('btn-next-stage');
-    const modalVictory = document.getElementById('modal-victory');
-    if (btnNextStage && modalVictory) {
-      btnNextStage.addEventListener('click', () => {
-        modalVictory.classList.remove('show');
-        const nextId = (this.currentStageId % 7) + 1;
-        stagePills.forEach(p => {
-          if (p.dataset.id === String(nextId)) p.classList.add('active');
-          else p.classList.remove('active');
-        });
-        this.loadStage(nextId);
+    document.getElementById('btn-drawer-photo')?.addEventListener('click', () => this.takePhoto());
+    document.getElementById('btn-drawer-sound')?.addEventListener('click', (e) => {
+      const enabled = this.audio.toggle();
+      e.target.textContent = enabled ? '🎵 Sound: On' : '🔇 Sound: Off';
+    });
+    document.getElementById('btn-drawer-mood')?.addEventListener('click', () => this.toggleDayNight());
+
+    const sliderSens = document.getElementById('slider-sensitivity');
+    if (sliderSens) {
+      sliderSens.value = this.lookSensitivity;
+      sliderSens.addEventListener('input', (e) => {
+        this.lookSensitivity = parseFloat(e.target.value);
+        localStorage.setItem('soe_sensitivity', String(this.lookSensitivity));
       });
+    }
+
+    const inputBoy = document.getElementById('input-boy-name');
+    const inputGirl = document.getElementById('input-girl-name');
+    if (inputBoy) inputBoy.value = this.coupleNames.boy;
+    if (inputGirl) inputGirl.value = this.coupleNames.girl;
+
+    document.getElementById('btn-save-couple')?.addEventListener('click', () => {
+      if (inputBoy && inputBoy.value.trim()) {
+        this.coupleNames.boy = inputBoy.value.trim();
+        localStorage.setItem('twohearts_boy_name', this.coupleNames.boy);
+        this.boy.name = this.coupleNames.boy;
+      }
+      if (inputGirl && inputGirl.value.trim()) {
+        this.coupleNames.girl = inputGirl.value.trim();
+        localStorage.setItem('twohearts_girl_name', this.coupleNames.girl);
+        this.girl.name = this.coupleNames.girl;
+      }
+      this.applyPOVVisibility();
+      this.audio.playChime(659);
+      this.speech.say(this.getPartnerChar(), `Ready to explore together, ${this.getActiveChar().name}!`, 3000);
+    });
+  }
+
+  togglePOV() {
+    this.povMode = this.povMode === 'first' ? 'third' : 'first';
+    this.applyPOVVisibility();
+    this.audio.playChime(587);
+    this.wakeHUD();
+  }
+
+  swapPOVCharacter() {
+    this.activeKey = this.activeKey === 'boy' ? 'girl' : 'boy';
+    this.applyPOVVisibility();
+    this.audio.playChime(740);
+    this.speech.say(this.getPartnerChar(), `Now seeing through ${this.getActiveChar().name}'s eyes!`, 2600);
+    this.wakeHUD();
+  }
+
+  toggleHoldHands() {
+    this.isHoldingHands = !this.isHoldingHands;
+    this.boy.setHoldingHands(this.isHoldingHands);
+    this.girl.setHoldingHands(this.isHoldingHands);
+    document.getElementById('btn-hold-hands')?.classList.toggle('active', this.isHoldingHands);
+
+    if (this.isHoldingHands) {
+      this.audio.playHoldHands();
+      this.triggerHeartCelebration(8);
+      this.speech.say(this.getPartnerChar(), "Hand in hand feels so warm.", 2800);
+    }
+    this.wakeHUD();
+  }
+
+  triggerJump() {
+    const active = this.getActiveChar();
+    const partner = this.getPartnerChar();
+    const boost = Math.abs(active.position.x) < 7.5 ? 9.5 : 7.2; // Bouncier in Mushroom forest!
+    active.jump(boost);
+    setTimeout(() => partner.jump(boost), 110);
+    this.audio.playTerrainFootstep(active.currentTerrain);
+  }
+
+  toggleDayNight() {
+    const res = this.lighting.toggleMode();
+    const btnMood = document.getElementById('btn-mood');
+    const drawerMood = document.getElementById('btn-drawer-mood');
+    if (btnMood) btnMood.textContent = res.icon;
+    if (drawerMood) drawerMood.textContent = `${res.icon} ${res.label}`;
+    this.audio.playChime(523);
+  }
+
+  toggleMapDrawer(forceState) {
+    this.isMapOpen = forceState !== undefined ? forceState : !this.isMapOpen;
+    const drawer = document.getElementById('map-drawer');
+    if (drawer) drawer.classList.toggle('open', this.isMapOpen);
+    if (this.isMapOpen && document.pointerLockElement && document.exitPointerLock) {
+      try { document.exitPointerLock(); } catch (e) {}
+    }
+    this.refreshMapDrawer();
+  }
+
+  refreshMapDrawer() {
+    const grid = document.getElementById('map-stages-grid');
+    const totalEl = document.getElementById('drawer-hearts-total');
+    const count = this.ecosystem ? this.ecosystem.discoveredHearts.size : 0;
+    if (totalEl) totalEl.textContent = `${count}/6`;
+    if (!grid) return;
+
+    grid.innerHTML = '';
+    this.stageZones.forEach(z => {
+      const btn = document.createElement('button');
+      btn.className = 'map-stage-item' + (z.id === this.currentZoneId ? ' current' : '');
+      const hasHeart = z.id <= 6;
+      const found = hasHeart && this.ecosystem.discoveredHearts.has(z.id);
+      const badge = !hasHeart ? '✨ Finale' : (found ? '💖 Found' : '🤍 Hidden');
+
+      btn.innerHTML = `
+        <div class="map-stage-left">
+          <span style="font-size:1.2rem">${z.icon}</span>
+          <div>
+            <div class="map-stage-title">${z.name}</div>
+            <div class="map-stage-clue">${z.clue}</div>
+          </div>
+        </div>
+        <span style="font-size:0.72rem;font-weight:700;color:${found ? '#ffd54f' : '#bfa8e6'}">${badge}</span>
+      `;
+      btn.addEventListener('click', () => {
+        this.teleportToZone(z.id);
+        this.toggleMapDrawer(false);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  teleportToZone(zoneId) {
+    const z = this.stageZones.find(s => s.id === zoneId);
+    if (!z) return;
+    const active = this.getActiveChar();
+    const partner = this.getPartnerChar();
+    active.position.copy(z.spawn);
+    partner.position.set(z.spawn.x, z.spawn.y, z.spawn.z - 1.0);
+    this.snapToTerrain(active);
+    this.snapToTerrain(partner);
+    this.cameraYaw = -Math.PI * 0.45;
+    this.currentZoneId = zoneId;
+    this.updateZoneHUD(z);
+    this.speech.say(partner, `${z.clue}!`, 3800);
+  }
+
+  takePhoto() {
+    const flash = document.getElementById('photo-flash');
+    if (flash) {
+      flash.classList.add('flash');
+      setTimeout(() => flash.classList.remove('flash'), 170);
+    }
+    this.audio.playChime(880);
+  }
+
+  handleContextInteractPress() {
+    const active = this.getActiveChar();
+    const partner = this.getPartnerChar();
+    const ctx = this.ecosystem.getContextInteraction(active.position);
+    if (ctx && !ctx.holdAction) {
+      this.ecosystem.triggerContextAction(ctx, active, partner, this.isHoldingHands);
     }
   }
 
-  // -----------------------------------------------------------------
-  // 12. Floating Heart Celebrations & Step 2 Unlock
-  // -----------------------------------------------------------------
-  triggerHeartCelebration(count = 12) {
+  onHeartDiscovered(stageId, label) {
+    const count = this.ecosystem.discoveredHearts.size;
+    const countEl = document.getElementById('hearts-count');
+    if (countEl) countEl.textContent = `${count}/6`;
+
+    const pill = document.querySelector('.hearts-corner-pill');
+    if (pill) {
+      pill.classList.add('bump');
+      setTimeout(() => pill.classList.remove('bump'), 600);
+    }
+
+    this.triggerHeartCelebration(16);
+    if (this.audio) this.audio.playHeartCollect();
+    this.showWhisper(`💖 Heart ${count}/6 Discovered: ${label}!`, 4500);
+    this.refreshMapDrawer();
+  }
+
+  onAllStagesGrandFinale() {
+    this.triggerHeartCelebration(30);
+    if (this.audio) this.audio.playStageClear();
+    this.speech.say(this.getPartnerChar(), `All 6 Love Hearts discovered across Scotland Of East!`, 5500);
+    this.showWhisper(`🍭 Rainbow Aurora Finale Unlocked! Enjoy Candyland together!`, 6000);
+  }
+
+  showWhisper(text, duration = 3500) {
+    const pill = document.getElementById('whisper-clue-pill');
+    const txt = document.getElementById('whisper-text');
+    if (!pill || !txt) return;
+    txt.textContent = text;
+    pill.classList.remove('hidden');
+    clearTimeout(this.whisperTimer);
+    this.whisperTimer = setTimeout(() => pill.classList.add('hidden'), duration);
+  }
+
+  wakeHUD() {
+    this.walkingTime = 0;
+    if (this.hudAutoHidden) {
+      this.hudAutoHidden = false;
+      document.getElementById('top-hud')?.classList.remove('hud-walking');
+    }
+  }
+
+  triggerHeartCelebration(count = 10) {
     const container = document.getElementById('celebration-overlay');
     if (!container) return;
-
+    const emojis = ['💖', '💕', '✨', '🌸'];
     for (let i = 0; i < count; i++) {
       const heart = document.createElement('div');
       heart.className = 'floating-heart';
-      const emojis = ['💖', '💕', '✨', '🌸', '💫', '🌟'];
       heart.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-      heart.style.left = `${Math.random() * 85 + 7.5}%`;
-      heart.style.bottom = `${Math.random() * 25 + 15}%`;
-      heart.style.animationDelay = `${Math.random() * 0.4}s`;
+      heart.style.left = `${Math.random() * 82 + 9}%`;
+      heart.style.bottom = `${Math.random() * 20 + 14}%`;
+      heart.style.animationDelay = `${Math.random() * 0.3}s`;
       container.appendChild(heart);
-      setTimeout(() => heart.remove(), 2600);
+      setTimeout(() => heart.remove(), 2400);
     }
   }
 
-  onHeartsCollected() {
-    this.isActivityUnlocked = true;
-    this.triggerHeartCelebration(20);
-    if (this.audio) this.audio.playFanfare();
-
-    // Turn Arrow Material to Gold
-    if (this.arrowMat) {
-      this.arrowMat.color.setHex(0xffca28);
-      this.arrowMat.emissive.setHex(0xffb300);
-    }
-
-    this.updateHUD();
-  }
-
-  // -----------------------------------------------------------------
-  // 13. HUD & Quest Instructions Update
-  // -----------------------------------------------------------------
-  updateHUD() {
-    const cfg = this.stageConfigs.find(s => s.id === this.currentStageId);
-    if (!cfg) return;
-
+  updateZoneHUD(zone) {
     const titleEl = document.getElementById('stage-title');
-    if (titleEl) {
-      titleEl.textContent = this.isAllPanelMode ? "7-Stage World Panel" : `${cfg.name}`;
-    }
-
-    const heartsCountEl = document.getElementById('hearts-count');
-    if (heartsCountEl) {
-      heartsCountEl.textContent = `${this.heartsCollected}/${this.totalHearts}`;
-    }
-
-    const questBadgeEl = document.getElementById('quest-badge');
-    const questTextEl = document.getElementById('quest-text');
-    const questIconEl = document.getElementById('quest-icon');
-
-    if (!this.isActivityUnlocked) {
-      // Step 1: Hearts Exploration
-      if (questBadgeEl) {
-        questBadgeEl.textContent = "STEP 1";
-        questBadgeEl.classList.remove('step2');
-      }
-      if (questIconEl) questIconEl.textContent = "💖";
-      if (questTextEl) {
-        questTextEl.textContent = `Follow trail & gather 6 Love Hearts (${this.heartsCollected}/${this.totalHearts})`;
-      }
-    } else {
-      // Step 2: Land Activity Unlocked
-      if (questBadgeEl) {
-        questBadgeEl.textContent = "STEP 2";
-        questBadgeEl.classList.add('step2');
-      }
-      if (questIconEl) questIconEl.textContent = cfg.activity ? cfg.activity.icon : "🌟";
-      if (questTextEl) {
-        questTextEl.textContent = `Activity Unlocked! Walk to the ${cfg.activity ? cfg.activity.name : 'Beacon'}!`;
-      }
-    }
-
-    const questFillEl = document.getElementById('quest-fill');
-    if (questFillEl) {
-      const pct = (this.heartsCollected / this.totalHearts) * 100;
-      questFillEl.style.width = `${pct}%`;
-    }
-
-    const loveBarFill = document.getElementById('love-bar-fill');
-    if (loveBarFill) {
-      const pct = (this.heartsCollected / this.totalHearts) * 100;
-      loveBarFill.style.width = `${pct}%`;
-    }
+    if (titleEl) titleEl.textContent = zone.name;
   }
 
   // -----------------------------------------------------------------
-  // 14. Main Animation & Physics Loop
+  // 5. Main Loop: Movement, Companion AI, Camera & Ecosystem
   // -----------------------------------------------------------------
   animate() {
     requestAnimationFrame(this.animate);
 
-    const delta = Math.min(this.clock.getDelta(), 0.1);
+    const delta = Math.min(this.clock.getDelta(), 0.08);
     const time = this.clock.getElapsedTime();
 
-    this.controls.update();
+    const active = this.getActiveChar();
+    const partner = this.getPartnerChar();
 
-    if (this.lighting && this.boy && this.girl) {
-      const coupleDist = this.boy.position.distanceTo(this.girl.position);
-      this.lighting.update(time, this.boy.position, this.girl.position, this.isHoldingHands, coupleDist);
-    }
+    // 1. Update Active Player Movement
+    const moveRes = this.updatePlayerMovement(active, delta);
 
-    const coupleCenter = new THREE.Vector3()
-      .addVectors(this.boy.position, this.girl.position)
-      .multiplyScalar(0.5);
-
-    const cfg = this.stageConfigs.find(s => s.id === this.currentStageId);
-
-    // 1. Update Floating Hearts (Bobbing, Magnetism, Collection)
-    let nearestHeart = null;
-    let minHeartDist = Infinity;
-
-    this.activeHearts.forEach(h => {
-      if (h.collected) return;
-
-      h.mesh.rotation.y = time * 2.2 + h.pulseOffset;
-      h.mesh.position.y = h.initialY + Math.sin(time * 3.0 + h.pulseOffset) * 0.12;
-
-      const d = coupleCenter.distanceTo(h.mesh.position);
-      if (d < minHeartDist) {
-        minHeartDist = d;
-        nearestHeart = h;
+    // 2. Auto-Hide HUD while continuously walking
+    if (moveRes.isMoving) {
+      this.walkingTime += delta;
+      if (this.walkingTime > 1.7 && !this.hudAutoHidden) {
+        this.hudAutoHidden = true;
+        document.getElementById('top-hud')?.classList.add('hud-walking');
       }
-
-      // Heart Magnet
-      if (d < 2.4) {
-        h.mesh.position.lerp(coupleCenter, 6.0 * delta);
-
-        if (d < 0.6) {
-          h.collected = true;
-          this.heartsCollected++;
-          this.updateHUD();
-          this.audio.playChime(520 + this.heartsCollected * 65);
-          this.triggerHeartCelebration(6);
-
-          let scale = 0.65;
-          const popAnim = () => {
-            scale -= 0.08;
-            if (scale > 0) {
-              h.mesh.scale.set(scale, scale, scale);
-              requestAnimationFrame(popAnim);
-            } else {
-              h.mesh.visible = false;
-            }
-          };
-          requestAnimationFrame(popAnim);
-
-          if (this.heartsCollected >= this.totalHearts) {
-            this.onHeartsCollected();
-          }
-        }
-      }
-    });
-
-    // 2. Update Beacon & Activity Prompt
-    if (this.beaconGroup && cfg && cfg.activity) {
-      this.beaconRing.rotation.z = time * 1.5;
-      const pulseScale = 1.0 + Math.sin(time * 3.5) * 0.12;
-      this.beaconRing.scale.set(pulseScale, pulseScale, pulseScale);
-      this.beaconBeam.material.opacity = this.isActivityUnlocked
-        ? 0.35 + Math.sin(time * 4.0) * 0.12
-        : 0.12;
-
-      const distToBeacon = coupleCenter.distanceTo(cfg.activity.pos);
-
-      // Show/Hide Activity Prompt Button
-      const promptWrap = document.getElementById('activity-prompt-wrap');
-      const promptTitle = document.getElementById('activity-btn-title');
-      const promptIcon = document.getElementById('activity-btn-icon');
-
-      if (promptWrap && !this.inActivity) {
-        if (distToBeacon < 2.8) {
-          if (promptTitle) promptTitle.textContent = cfg.activity.name;
-          if (promptIcon) promptIcon.textContent = cfg.activity.icon;
-          promptWrap.classList.add('visible');
-        } else {
-          promptWrap.classList.remove('visible');
-        }
-      }
-    }
-
-    // 3. Update 3D Floating Guide Arrow
-    if (this.arrowGroup) {
-      if (!this.isActivityUnlocked && nearestHeart && !nearestHeart.collected) {
-        // Point to nearest uncollected heart
-        this.arrowGroup.visible = true;
-        this.arrowGroup.position.set(coupleCenter.x, coupleCenter.y + 1.85, coupleCenter.z);
-        const targetPos = nearestHeart.mesh.position.clone();
-        targetPos.y = this.arrowGroup.position.y;
-        this.arrowGroup.lookAt(targetPos);
-      } else if (this.isActivityUnlocked && cfg && cfg.activity && !this.inActivity) {
-        // Point to Activity Beacon
-        this.arrowGroup.visible = true;
-        this.arrowGroup.position.set(coupleCenter.x, coupleCenter.y + 1.85, coupleCenter.z);
-        const targetPos = cfg.activity.pos.clone();
-        targetPos.y = this.arrowGroup.position.y;
-        this.arrowGroup.lookAt(targetPos);
-      } else {
-        this.arrowGroup.visible = false;
-      }
-    }
-
-    // 4. Update Movement if not locked in activity
-    if (!this.inActivity) {
-      this.updateCoupleMovement(delta);
     } else {
-      // Idle activity animation
-      this.boy.animate(delta, false, 0, this.girl.position);
-      this.girl.animate(delta, false, 0, this.boy.position);
+      this.wakeHUD();
     }
 
-    // 5. Render Scene
+    // 3. Autonomous Partner AI Steering & Head Look
+    this.updatePartnerAI(active, partner, moveRes, delta, time);
+
+    // 4. Linked Hands 3D Spark Ribbon
+    if (this.isHoldingHands && active.position.distanceTo(partner.position) < 1.65) {
+      const pHand = partner.getHandWorldPos(partner.isBoy ? 'right' : 'left');
+      const aHand = this.povMode === 'first'
+        ? active.position.clone().lerp(pHand, 0.5).setY(active.position.y + 0.95)
+        : active.getHandWorldPos(active.isBoy ? 'right' : 'left');
+      this.handLinkSpark.position.lerpVectors(aHand, pHand, 0.5);
+      this.handLinkSpark.visible = true;
+
+      this.sparkleCooldown -= delta;
+      if (moveRes.isMoving && this.sparkleCooldown <= 0) {
+        this.sparkleCooldown = 0.55;
+        this.handLinkSpark.scale.setScalar(1.3);
+      } else {
+        this.handLinkSpark.scale.lerp(new THREE.Vector3(0.75, 0.75, 0.75), delta * 6);
+      }
+    } else {
+      this.handLinkSpark.visible = false;
+    }
+
+    // 5. Seamless Zone Detection & Companion Hints
+    const nearestZone = this.stageZones.reduce((best, z) =>
+      Math.abs(active.position.x - z.x) < Math.abs(active.position.x - best.x) ? z : best
+    );
+    if (nearestZone.id !== this.currentZoneId) {
+      this.currentZoneId = nearestZone.id;
+      this.updateZoneHUD(nearestZone);
+      if (!this.visitedZones.has(nearestZone.id)) {
+        this.visitedZones.add(nearestZone.id);
+        this.speech.say(partner, nearestZone.clue, 4400);
+      }
+    }
+
+    // 6. Contextual Interaction Check & Toast Mini-Game
+    const ctx = this.ecosystem.getContextInteraction(active.position);
+    const ctxWrap = document.getElementById('context-action-wrap');
+    if (ctxWrap) {
+      if (ctx) {
+        document.getElementById('ctx-icon').textContent = ctx.icon;
+        document.getElementById('ctx-label').textContent = ctx.label;
+        ctxWrap.classList.add('visible');
+      } else {
+        ctxWrap.classList.remove('visible');
+      }
+    }
+    const isToasting = !!(ctx && ctx.id === 's3_campfire' && this.holdingContextAction);
+    this.ecosystem.updateToastMinigame(isToasting, delta, active, partner);
+
+    // 7. Reactive Ecosystem, Lighting & Spatial Audio
+    this.ecosystem.update(time, delta, this.boy.position, this.girl.position, this.isSprinting, this.isHoldingHands);
+    const dist = this.boy.position.distanceTo(this.girl.position);
+    this.lighting.update(time, delta, this.boy.position, this.girl.position, this.isHoldingHands, dist);
+    this.audio.updateSpatialAmbient(active.position, this.lighting.isNightMode, delta);
+
+    // 8. Dual-POV Camera Update + First-Person Rig
+    this.updateCamera(active, moveRes, delta, time);
+    this.speech.update(this.camera);
+
+    // 9. Render
     this.renderer.render(this.scene, this.camera);
   }
 
-  // -----------------------------------------------------------------
-  // 15. Smooth Couple Movement
-  // -----------------------------------------------------------------
-  updateCoupleMovement(delta) {
-    let dirX = 0;
-    let dirZ = 0;
+  updatePlayerMovement(active, delta) {
+    let moveForward = 0;
+    let moveRight = 0;
 
-    if (this.joystick.active) {
-      dirX = this.joystick.dirX;
-      dirZ = this.joystick.dirZ;
+    if (this.keys['w'] || this.keys['arrowup']) moveForward += 1;
+    if (this.keys['s'] || this.keys['arrowdown']) moveForward -= 1;
+    if (this.keys['d'] || this.keys['arrowright']) moveRight += 1;
+    if (this.keys['a'] || this.keys['arrowleft']) moveRight -= 1;
+
+    let stickSprint = false;
+    if (this.leftStick.active) {
+      moveForward -= this.leftStick.dirZ;
+      moveRight += this.leftStick.dirX;
+      if (this.leftStick.mag > 0.82) stickSprint = true;
     }
 
-    if (this.keys['w'] || this.keys['arrowup']) dirZ -= 1;
-    if (this.keys['s'] || this.keys['arrowdown']) dirZ += 1;
-    if (this.keys['a'] || this.keys['arrowleft']) dirX -= 1;
-    if (this.keys['d'] || this.keys['arrowright']) dirX += 1;
+    this.isSprinting = !!(this.keys['shift'] || stickSprint);
+    const speed = this.isSprinting ? 4.8 : 2.95;
 
-    if (this.moveTarget && !this.joystick.active) {
-      const leader = this.boy;
-      const dx = this.moveTarget.x - leader.position.x;
-      const dz = this.moveTarget.z - leader.position.z;
-      const dist = Math.hypot(dx, dz);
+    const mag = Math.hypot(moveForward, moveRight);
+    if (mag > 0.06 && !this.ecosystem.s3Toasting) {
+      const nf = moveForward / mag;
+      const nr = moveRight / mag;
 
-      if (dist > 0.2) {
-        dirX = dx / dist;
-        dirZ = dz / dist;
+      // Camera-relative planar axes
+      const fwdX = -Math.sin(this.cameraYaw);
+      const fwdZ = -Math.cos(this.cameraYaw);
+      const rightX = Math.cos(this.cameraYaw);
+      const rightZ = -Math.sin(this.cameraYaw);
+
+      const dirX = fwdX * nf + rightX * nr;
+      const dirZ = fwdZ * nf + rightZ * nr;
+      const len = Math.hypot(dirX, dirZ) || 1;
+      const vx = (dirX / len) * speed * delta;
+      const vz = (dirZ / len) * speed * delta;
+
+      const tryX = THREE.MathUtils.clamp(active.position.x + vx, -51.5, 51.5);
+      const tryZ = THREE.MathUtils.clamp(active.position.z + vz, -4.6, 4.8);
+
+      const tRes = this.sampleTerrain(tryX, tryZ, active.position.y);
+      if (tRes.hit) {
+        active.position.x = tryX;
+        active.position.z = tryZ;
+        active.baseY = tRes.y;
+        active.currentTerrain = tRes.terrain;
       } else {
-        this.moveTarget = null;
+        // Slide smoothly along valid axis if hitting cliff boundary
+        const tX = this.sampleTerrain(tryX, active.position.z, active.position.y);
+        if (tX.hit) {
+          active.position.x = tryX;
+          active.baseY = tX.y;
+        } else {
+          const tZ = this.sampleTerrain(active.position.x, tryZ, active.position.y);
+          if (tZ.hit) {
+            active.position.z = tryZ;
+            active.baseY = tZ.y;
+          }
+        }
       }
+
+      if (this.povMode === 'first') {
+        active.rotation.y = this.cameraYaw + Math.PI;
+      } else {
+        active.rotation.y = Math.atan2(dirX, dirZ);
+      }
+
+      active.animate(delta, true, speed, this.getPartnerChar().position, true);
+      return { isMoving: true, speed, dirX, dirZ };
     }
 
-    const moveMag = Math.hypot(dirX, dirZ);
-    const moveSpeed = 3.2;
+    if (this.povMode === 'first') {
+      active.rotation.y = this.cameraYaw + Math.PI;
+    }
+    active.animate(delta, false, 0, this.getPartnerChar().position, false);
+    return { isMoving: false, speed: 0, dirX: 0, dirZ: 0 };
+  }
 
-    if (moveMag > 0.05) {
-      const normX = dirX / moveMag;
-      const normZ = dirZ / moveMag;
-      const angle = Math.atan2(normX, normZ);
+  updatePartnerAI(active, partner, moveRes, delta, time) {
+    let targetX, targetZ;
 
-      if (this.isHoldingHands) {
-        this.boy.rotation.y = angle;
-        this.girl.rotation.y = angle;
-
-        const moveStepX = normX * moveSpeed * delta;
-        const moveStepZ = normZ * moveSpeed * delta;
-
-        this.boy.position.x += moveStepX;
-        this.boy.position.z += moveStepZ;
-
-        const sideOffset = 0.95;
-        const perpX = Math.cos(angle) * sideOffset;
-        const perpZ = -Math.sin(angle) * sideOffset;
-        this.girl.position.x = this.boy.position.x + perpX;
-        this.girl.position.z = this.boy.position.z + perpZ;
-
-        this.boy.animate(delta, true, moveSpeed, this.girl.position);
-        this.girl.animate(delta, true, moveSpeed, this.boy.position);
-      } else {
-        this.boy.rotation.y = angle;
-        this.boy.position.x += normX * moveSpeed * delta;
-        this.boy.position.z += normZ * moveSpeed * delta;
-
-        const followTarget = new THREE.Vector3(
-          this.boy.position.x - normX * 1.1,
-          this.boy.position.y,
-          this.boy.position.z - normZ * 1.1
-        );
-        this.girl.position.lerp(followTarget, 7.0 * delta);
-        this.girl.rotation.y = angle;
-
-        this.boy.animate(delta, true, moveSpeed, this.girl.position);
-        this.girl.animate(delta, true, moveSpeed, this.boy.position);
-      }
+    if (this.isHoldingHands) {
+      // Align neatly beside active character's hand side
+      const sideSign = partner.isBoy ? -1 : 1;
+      const angle = active.rotation.y;
+      const rightX = Math.cos(angle);
+      const rightZ = -Math.sin(angle);
+      targetX = active.position.x + rightX * 0.88 * sideSign;
+      targetZ = active.position.z + rightZ * 0.88 * sideSign;
     } else {
-      this.boy.animate(delta, false, 0, this.girl.position);
-      this.girl.animate(delta, false, 0, this.boy.position);
+      // Autonomous companion steering: flank slightly ahead/beside active character
+      const fwdX = -Math.sin(this.cameraYaw);
+      const fwdZ = -Math.cos(this.cameraYaw);
+      const sideX = Math.cos(this.cameraYaw);
+      const sideZ = -Math.sin(this.cameraYaw);
+      targetX = active.position.x + fwdX * 0.45 + sideX * 1.35;
+      targetZ = active.position.z + fwdZ * 0.45 + sideZ * 1.35;
     }
 
-    [this.boy, this.girl].forEach(char => {
-      const r = Math.hypot(char.position.x, char.position.z);
-      if (r > 6.5) {
-        char.position.x = (char.position.x / r) * 6.5;
-        char.position.z = (char.position.z / r) * 6.5;
+    const dx = targetX - partner.position.x;
+    const dz = targetZ - partner.position.z;
+    const dist = Math.hypot(dx, dz);
+
+    let isPartnerMoving = false;
+    let partnerSpeed = 2.9;
+
+    if (dist > (this.isHoldingHands ? 0.14 : 0.45)) {
+      isPartnerMoving = true;
+      partnerSpeed = dist > 2.8 ? 4.8 : (moveRes.isMoving ? moveRes.speed : 2.9);
+      const step = Math.min(dist, partnerSpeed * delta);
+      const nx = partner.position.x + (dx / dist) * step;
+      const nz = partner.position.z + (dz / dist) * step;
+
+      const tRes = this.sampleTerrain(nx, nz, partner.position.y);
+      if (tRes.hit) {
+        partner.position.x = nx;
+        partner.position.z = nz;
+        partner.baseY = tRes.y;
+        partner.currentTerrain = tRes.terrain;
+      } else {
+        partner.position.x = nx;
+        partner.position.z = nz;
+        partner.baseY = active.baseY;
       }
-    });
+
+      if (this.isHoldingHands && moveRes.isMoving) {
+        partner.rotation.y = active.rotation.y;
+      } else {
+        const targetYaw = Math.atan2(dx, dz);
+        partner.rotation.y = targetYaw;
+      }
+    } else if (this.isHoldingHands) {
+      partner.rotation.y = active.rotation.y;
+    }
+
+    // Companion turns head lovingly toward active player when close or idle
+    if (!isPartnerMoving || this.isHoldingHands) {
+      partner.setHeadLook(active.position, delta);
+    } else {
+      partner.setHeadLook(null, delta);
+    }
+
+    partner.animate(delta, isPartnerMoving, partnerSpeed, active.position, false);
+  }
+
+  updateCamera(active, moveRes, delta, time) {
+    if (moveRes.isMoving) {
+      this.headBobPhase += delta * (this.isSprinting ? 13.5 : 9.0);
+    }
+
+    const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
+
+    if (this.povMode === 'first') {
+      const bobY = moveRes.isMoving ? Math.sin(this.headBobPhase) * 0.042 : Math.sin(time * 2.0) * 0.008;
+      this.camera.position.set(active.position.x, active.position.y + 1.54 + bobY, active.position.z);
+      this.camera.quaternion.setFromEuler(euler);
+
+      const prop = this.ecosystem.s3Toasting ? 'marshmallow' : (this.ecosystem.s6LanternReleased ? 'lantern' : null);
+      this.fpRig.update(true, this.isHoldingHands, prop, this.ecosystem.s3ToastProgress, active.walkCycle, moveRes.isMoving, time);
+    } else {
+      // 3rd-Person Spring-Arm Orbit Camera
+      this.fpRig.update(false, false, null, 0, 0, false, time);
+
+      const armDist = 4.6;
+      const targetAnchor = new THREE.Vector3(active.position.x, active.position.y + 1.45, active.position.z);
+      const offset = new THREE.Vector3(0, 0, armDist).applyEuler(euler);
+      const desiredCam = targetAnchor.clone().add(offset);
+
+      // Keep camera above terrain
+      desiredCam.y = Math.max(active.position.y + 0.65, desiredCam.y);
+
+      this.smoothCameraPos.lerp(desiredCam, Math.min(1, delta * 12));
+      this.camera.position.copy(this.smoothCameraPos);
+      this.camera.lookAt(targetAnchor);
+    }
   }
 }
 
-// Start Game on Page Load
 window.addEventListener('DOMContentLoaded', () => {
   window.game = new Game();
 });
