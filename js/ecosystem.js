@@ -24,6 +24,7 @@ class WorldEcosystem {
     this.sparks = [];
     this.campfireEmbers = [];
     this.snacks = [];
+    this.trailHearts = [];
     this.s7Celebrated = false;
 
     // Rich Interactive Environmental Elements
@@ -39,6 +40,7 @@ class WorldEcosystem {
     this.buildReactiveFlora();
     this.buildInteractiveEnvironment();
     this.buildCoCBuilderPlots();
+    this.buildLightPinkHeartTrail();
     this.buildEnergySnacks();
     this.buildHiddenHearts();
     this.buildSimpleProps();
@@ -360,12 +362,91 @@ class WorldEcosystem {
       group: grp,
       home: pos.clone(),
       body,
-      hp: 3,
-      maxHp: 3,
+      hp: 2,
+      maxHp: 2,
       defeated: false,
       hitFlash: 0,
       knockCooldown: 0
     };
+  }
+
+  // Temple Run-Style Light Pink Heart Trail (Clean, glowing guide across all 7 lands!)
+  buildLightPinkHeartTrail() {
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, 0.2);
+    heartShape.bezierCurveTo(0, 0.36, -0.28, 0.48, -0.28, 0.24);
+    heartShape.bezierCurveTo(-0.28, 0.08, 0, -0.16, 0, -0.28);
+    heartShape.bezierCurveTo(0, -0.16, 0.28, 0.08, 0.28, 0.24);
+    heartShape.bezierCurveTo(0.28, 0.48, 0, 0.36, 0, 0.2);
+
+    const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+      depth: 0.08,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.03,
+      bevelThickness: 0.03
+    });
+    heartGeo.center();
+
+    const lightPinkMat = new THREE.MeshStandardMaterial({
+      color: 0xffb6d5,
+      emissive: 0xff8ec4,
+      emissiveIntensity: 0.95,
+      roughness: 0.2
+    });
+
+    const trailPoints = [
+      new THREE.Vector3(-47.5, 1.80, 2.0),
+      new THREE.Vector3(-45.0, 1.86, 1.0),
+      new THREE.Vector3(-41.0, 1.84, 1.9),
+      new THREE.Vector3(-37.5, 1.85, 2.0),
+      new THREE.Vector3(-33.5, 1.88, 2.0),
+      new THREE.Vector3(-30.0, 1.92, 0.1),
+      new THREE.Vector3(-25.8, 1.95, -1.9),
+      new THREE.Vector3(-22.5, 1.92, -1.8),
+      new THREE.Vector3(-18.5, 1.90, 0.2),
+      new THREE.Vector3(-14.5, 1.92, 1.0),
+      new THREE.Vector3(-10.5, 1.85, 1.0),
+      new THREE.Vector3(-7.5,  1.84, 1.0),
+      new THREE.Vector3(-3.5,  1.85, 1.2),
+      new THREE.Vector3(0.0,   1.85, 0.4),
+      new THREE.Vector3(4.0,   1.85, 1.2),
+      new THREE.Vector3(7.5,   1.84, 1.2),
+      new THREE.Vector3(11.5,  1.86, 1.4),
+      new THREE.Vector3(15.0,  1.90, 0.4),
+      new THREE.Vector3(18.5,  1.86, 1.4),
+      new THREE.Vector3(22.5,  1.84, 1.4),
+      new THREE.Vector3(26.5,  1.86, 0.8),
+      new THREE.Vector3(30.5,  1.86, 1.3),
+      new THREE.Vector3(34.5,  1.85, 1.0),
+      new THREE.Vector3(37.5,  1.84, 1.0),
+      new THREE.Vector3(41.5,  1.86, 1.0),
+      new THREE.Vector3(45.5,  1.90, 0.2),
+      new THREE.Vector3(48.8,  1.86, -1.0)
+    ];
+
+    const curve = new THREE.CatmullRomCurve3(trailPoints);
+    const totalTrailHearts = 42;
+
+    for (let i = 0; i < totalTrailHearts; i++) {
+      const t = i / (totalTrailHearts - 1);
+      const pt = curve.getPoint(t);
+      const arcBoost = (i % 6 === 2 || i % 6 === 3) ? 0.22 : 0;
+
+      const mesh = new THREE.Mesh(heartGeo, lightPinkMat);
+      mesh.position.set(pt.x, pt.y + arcBoost, pt.z);
+      mesh.scale.set(0.68, 0.68, 0.68);
+      this.scene.add(mesh);
+
+      this.trailHearts.push({
+        mesh,
+        basePos: mesh.position.clone(),
+        phase: i * 0.45,
+        collected: false,
+        respawnTimer: 0
+      });
+    }
   }
 
   // 4. CoC Builder Plots (1 signature build per stage!)
@@ -642,8 +723,8 @@ class WorldEcosystem {
   }
 
   checkStageUnlock(stageId) {
-    const monsterCleared = stageId !== 6 || (this.twilightMonster && this.twilightMonster.defeated);
-    if (stageId < 7 && this.builtStages.has(stageId) && this.discoveredHearts.has(stageId) && monsterCleared) {
+    // Easier progression: completing EITHER the Build Task OR finding the Hidden Heart unlocks the bridge!
+    if (stageId < 7 && (this.builtStages.has(stageId) || this.discoveredHearts.has(stageId))) {
       const nextId = stageId + 1;
       if (!this.unlockedStages.has(nextId)) {
         this.unlockedStages.add(nextId);
@@ -668,13 +749,13 @@ class WorldEcosystem {
     }
 
     // 2. Stage 6 Shadow Monster Battle!
-    if (this.twilightMonster && !this.twilightMonster.defeated && pos.distanceTo(this.twilightMonster.group.position) < 3.0) {
-      return { id: 'fight', icon: '⚔️', label: `Fight Shadow Monster! (${this.twilightMonster.hp}/3 HP)` };
+    if (this.twilightMonster && !this.twilightMonster.defeated && pos.distanceTo(this.twilightMonster.group.position) < 3.4) {
+      return { id: 'fight', icon: '⚔️', label: `Fight Shadow Monster! (${this.twilightMonster.hp}/2 HP)` };
     }
 
-    // 3. CoC Builder Plot
+    // 3. CoC Builder Plot (generous 3.0m reach)
     for (const p of this.builderPlots) {
-      if (!p.built && Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z) < 2.6) {
+      if (!p.built && Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z) < 3.0) {
         return { id: 'build', stageId: p.stageId, icon: '🔨', label: `Build ${p.name}` };
       }
     }
@@ -886,16 +967,51 @@ class WorldEcosystem {
       }
     }
 
-    // 8. CoC Builder Plots, Bridge Gates, Snacks & Hearts
+    // 8. CoC Builder Plots (with effortless walk-onto auto-build!), Bridge Gates, Light-Pink Heart Trail, Snacks & Hidden Hearts
     this.builderPlots.forEach(p => {
       if (!p.built) {
         p.floatGem.rotation.y = time * 2.4;
         p.floatGem.position.y = 0.85 + Math.sin(time * 3.0) * 0.1;
+        // Easy step-right-on auto-build!
+        if (activeChar && Math.hypot(activeChar.position.x - p.pos.x, activeChar.position.z - p.pos.z) < 1.15) {
+          this.buildPlot(p.stageId, activeChar, partnerChar);
+        }
       } else if (p.popProgress < 1) {
         p.popProgress = Math.min(1, p.popProgress + delta * 2.8);
         const t = p.popProgress;
         const s = t < 0.7 ? (t / 0.7) * 1.15 : 1.15 - ((t - 0.7) / 0.3) * 0.15;
         p.builtMesh.scale.set(s, s, s);
+      }
+    });
+
+    // Easy auto-rescue when walking right next to fallen partner!
+    if (partnerChar && partnerChar.isFallen && activeChar && activeChar.position.distanceTo(partnerChar.position) < 1.25) {
+      this.runSimpleActivity({ id: 'rescue' }, activeChar, partnerChar);
+    }
+
+    // Light Pink Temple-Run Heart Trail (big friendly magnet pull!)
+    this.trailHearts.forEach(th => {
+      if (th.collected) {
+        th.respawnTimer -= delta;
+        if (th.respawnTimer <= 0) {
+          th.collected = false;
+          th.mesh.visible = true;
+          th.mesh.position.copy(th.basePos);
+        }
+        return;
+      }
+      th.mesh.rotation.y = time * 2.8 + th.phase;
+      th.mesh.position.y = th.basePos.y + Math.sin(time * 3.2 + th.phase) * 0.08;
+
+      const d = coupleCenter.distanceTo(th.mesh.position);
+      if (d < 2.6) {
+        th.mesh.position.lerp(coupleCenter.clone().setY(coupleCenter.y + 0.75), delta * 10.5);
+        if (d < 1.1) {
+          th.collected = true;
+          th.mesh.visible = false;
+          th.respawnTimer = 28;
+          this.game.onTrailHeartCollected();
+        }
       }
     });
 
@@ -911,10 +1027,10 @@ class WorldEcosystem {
       }
       s.grp.rotation.y = time * 2.2 + s.phase;
       s.grp.position.y = s.baseY + Math.sin(time * 3.0 + s.phase) * 0.1;
-      if (coupleCenter.distanceTo(s.grp.position) < 1.2) {
+      if (coupleCenter.distanceTo(s.grp.position) < 1.6) {
         s.collected = true;
         s.grp.visible = false;
-        s.respawnTimer = 25;
+        s.respawnTimer = 20;
         this.game.onSnackCollected(s.data);
       }
     });
@@ -934,11 +1050,12 @@ class WorldEcosystem {
       h.mesh.rotation.y = time * 2.6;
       h.mesh.position.y = h.baseY + Math.sin(time * 3.0 + h.id) * 0.12;
       const d = coupleCenter.distanceTo(h.mesh.position);
-      h.light.intensity = d < 6.0 ? 1.6 : 0.6;
+      h.light.intensity = d < 9.0 ? 2.0 : 0.75;
 
-      if (d < 2.2) {
-        h.mesh.position.lerp(coupleCenter.clone().setY(coupleCenter.y + 0.8), delta * 6.5);
-        if (d < 0.85) {
+      // Easy, generous 3.2m heart magnet pull!
+      if (d < 3.2) {
+        h.mesh.position.lerp(coupleCenter.clone().setY(coupleCenter.y + 0.75), delta * 7.5);
+        if (d < 1.15) {
           h.collected = true;
           h.mesh.visible = false;
           this.discoveredHearts.add(h.id);

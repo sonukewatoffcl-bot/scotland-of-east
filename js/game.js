@@ -32,7 +32,10 @@ class Game {
     this.smoothCameraPos = new THREE.Vector3(-49, 3.0, 2.2);
     this.headBobPhase = 0;
 
-    // Energy & Snacks
+    // Energy, Light Pink Trail Score & Snacks
+    this.trailScore = 0;
+    this.trailCombo = 0;
+    this.comboTimer = 0;
     this.energy = 100;
     this.snacksBag = 2;
     this.isTouchSprinting = false;
@@ -180,7 +183,7 @@ class Game {
     const progressFill = document.getElementById('progress-fill');
 
     loader.load(
-      './stage_panel.glb?v=17',
+      './stage_panel.glb?v=18',
       (gltf) => {
         const world = gltf.scene;
         world.traverse((child) => {
@@ -593,6 +596,17 @@ class Game {
     }, 900);
   }
 
+  onTrailHeartCollected() {
+    this.trailCombo++;
+    this.comboTimer = 1.6;
+    const pts = 10 + Math.min(30, this.trailCombo * 2);
+    this.trailScore += pts;
+    this.energy = Math.min(100, this.energy + 3);
+    if (this.audio) this.audio.playCoinStreak(this.trailCombo);
+    this.spawnFloatingFX(`+${pts} 🩷`);
+    this.updateStatsUI();
+  }
+
   grantEnergy(gain, msg) {
     this.energy = Math.min(100, this.energy + gain);
     if (msg) this.spawnFloatingFX(msg);
@@ -612,6 +626,7 @@ class Game {
 
   updateStatsUI(bump = false) {
     const builtEl = document.getElementById('built-count');
+    const scoreEl = document.getElementById('score-count');
     const heartsEl = document.getElementById('hearts-count');
     const energyEl = document.getElementById('energy-bar-fill');
     const snackEl = document.getElementById('snack-count');
@@ -620,6 +635,7 @@ class Game {
     const heartCount = this.ecosystem ? this.ecosystem.discoveredHearts.size : 0;
 
     if (builtEl) builtEl.textContent = `${builtCount}/7`;
+    if (scoreEl) scoreEl.textContent = String(this.trailScore);
     if (heartsEl) heartsEl.textContent = `${heartCount}/6`;
     if (snackEl) snackEl.textContent = String(this.snacksBag);
     if (energyEl) {
@@ -844,12 +860,16 @@ class Game {
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
 
-    // 1. Movement & Energy
+    // 1. Movement & Energy (easier gentle drain)
+    if (this.comboTimer > 0) {
+      this.comboTimer -= delta;
+      if (this.comboTimer <= 0) this.trailCombo = 0;
+    }
     const moveRes = this.updatePlayerMovement(active, delta);
     if (moveRes.sprinting && moveRes.isMoving) {
-      this.energy = Math.max(0, this.energy - 14 * delta);
+      this.energy = Math.max(0, this.energy - 8 * delta);
     } else {
-      const regen = this.isHoldingHands ? 4.5 : 2.5;
+      const regen = this.isHoldingHands ? 6.0 : 3.5;
       this.energy = Math.min(100, this.energy + regen * delta);
     }
     this.updateStatsUI();
@@ -917,7 +937,7 @@ class Game {
 
     const wantSprint = !!(this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.keys['shift'] || this.isTouchSprinting);
     const sprinting = wantSprint && this.energy > 3;
-    const speed = sprinting ? 6.2 : 3.6;
+    const speed = sprinting ? 6.8 : 4.2;
 
     const mag = Math.hypot(moveForward, moveRight);
 
@@ -937,11 +957,11 @@ class Game {
       let nextX = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -51.5, 51.5);
       const nextZ = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.8, 4.8);
 
-      // Gentle Bridge Gate Lock check (can't cross bridge until current stage Task + Heart done!)
+      // Gentle Bridge Gate Lock check (unlocks as soon as Build OR Heart is done!)
       for (const [stageStr, gate] of Object.entries(this.ecosystem.bridgeGates)) {
         if (!gate.unlocked && nextX > gate.x - 0.6 && active.position.x <= gate.x - 0.6) {
           nextX = gate.x - 0.6;
-          this.showWhisper(`Complete Stage ${Number(stageStr) - 1} Task & Heart to unlock bridge!`, 2400);
+          this.showWhisper(`Build or find the Heart in Stage ${Number(stageStr) - 1} to unlock bridge!`, 2400);
         }
       }
 
@@ -951,13 +971,6 @@ class Game {
       const g = this.getGroundHeight(active.position.x, active.position.z, active.position.y);
       active.baseY = g.y;
       active.currentTerrain = g.terrain;
-
-      // Occasional cute stumble when sprinting fast & partner is walking beside!
-      const partner = this.getPartnerChar();
-      if (sprinting && !partner.isFallen && Math.random() < 0.0022) {
-        partner.setFallen(true);
-        this.speech.say(partner, "Oops! I tripped! Pick me up! 🥺", 3600);
-      }
 
       active.rotation.y = this.povMode === 'first' ? this.cameraYaw + Math.PI : Math.atan2(dirX, dirZ);
       active.animate(delta, true, speed, this.getPartnerChar().position, true);
