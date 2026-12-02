@@ -122,13 +122,38 @@ class CoupleCharacter {
       this.head.add(leafMesh);
     }
 
-    const eyeGeo = new THREE.SphereGeometry(0.034, 8, 8);
+    const eyeGeo = new THREE.SphereGeometry(0.036, 10, 10);
     this.leftEye = new THREE.Mesh(eyeGeo, eyeMat);
     this.leftEye.position.set(-0.088, 0.02, 0.22);
     this.rightEye = new THREE.Mesh(eyeGeo, eyeMat);
     this.rightEye.position.set(0.088, 0.02, 0.22);
     this.head.add(this.leftEye);
     this.head.add(this.rightEye);
+
+    // Crisp White Eye Glints (like original Blender characters)
+    const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const glintGeo = new THREE.SphereGeometry(0.013, 6, 6);
+    const leftGlint = new THREE.Mesh(glintGeo, glintMat);
+    leftGlint.position.set(-0.078, 0.032, 0.25);
+    const rightGlint = new THREE.Mesh(glintGeo, glintMat);
+    rightGlint.position.set(0.098, 0.032, 0.25);
+    this.head.add(leftGlint, rightGlint);
+
+    // Jacket front zipper/trim for clearer depth
+    const trimGeo = new THREE.BoxGeometry(0.04, 0.48, 0.03);
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x221d26, roughness: 0.7 });
+    const trimMesh = new THREE.Mesh(trimGeo, trimMat);
+    trimMesh.position.set(0, 0, 0.25);
+    this.torso.add(trimMesh);
+
+    // Soft Ground Contact Shadow Ring beneath feet
+    const shadowDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.36, 16),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 })
+    );
+    shadowDisc.rotation.x = -Math.PI / 2;
+    shadowDisc.position.y = 0.02;
+    this.group.add(shadowDisc);
 
     const blushGeo = new THREE.CircleGeometry(0.045, 10);
     const leftBlush = new THREE.Mesh(blushGeo, this.blushMat);
