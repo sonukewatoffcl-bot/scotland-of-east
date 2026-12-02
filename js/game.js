@@ -29,7 +29,7 @@ class Game {
     this.aerialDist = 12.5;
     this.firstFov = 62;
 
-    this.smoothCameraPos = new THREE.Vector3(-49, 3.0, 2.2);
+    this.smoothCameraPos = new THREE.Vector3(-2.2, 3.0, 3.2);
     this.headBobPhase = 0;
 
     // Energy, Light Pink Trail Score & Snacks
@@ -40,18 +40,21 @@ class Game {
     this.snacksBag = 2;
     this.isTouchSprinting = false;
 
-    // Broad Z boundaries [-4.8, 4.8] so viewing decks & side areas are freely explorable!
+    // Each Stage (1..7) loads its own isolated centered GLB (stage_1.glb .. stage_7.glb) around (0,0,0)
     this.stageZones = [
-      { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.2), name: "S1: Grand Archway", icon: "🌸", task: "Build Welcome Lanterns" },
-      { id: 2, x: -30, spawn: new THREE.Vector3(-34.2, 1.42, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", task: "Build Bridge Fire Lamps" },
-      { id: 3, x: -15, spawn: new THREE.Vector3(-18.0, 1.54, 1.2), name: "S3: Forest Campsite", icon: "⛺", task: "Build Cozy Camp Seats" },
-      { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", task: "Build Crystal Shroom Lamp" },
-      { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", task: "Build Sunflower Seat" },
-      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", task: "Fight Monster & Build Shrine" },
-      { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", task: "Build Aurora Monument" }
+      { id: 1, spawn: new THREE.Vector3(-2.2, 1.42, 3.0), name: "S1: Grand Archway", icon: "🌸", task: "Build Welcome Lanterns" },
+      { id: 2, spawn: new THREE.Vector3(-4.2, 1.42, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", task: "Build Bridge Fire Lamps" },
+      { id: 3, spawn: new THREE.Vector3(-2.5, 1.50, 2.2), name: "S3: Forest Campsite", icon: "⛺", task: "Build Cozy Camp Seats" },
+      { id: 4, spawn: new THREE.Vector3(-3.2, 1.42, 2.2), name: "S4: Glowing Mushrooms", icon: "🍄", task: "Build Crystal Shroom Lamp" },
+      { id: 5, spawn: new THREE.Vector3(-3.5, 1.44, 2.2), name: "S5: Sunflower Garden", icon: "🌻", task: "Build Sunflower Seat" },
+      { id: 6, spawn: new THREE.Vector3(-4.0, 1.44, 2.4), name: "S6: Twilight Forest", icon: "🌙", task: "Fight Monster & Build Shrine" },
+      { id: 7, spawn: new THREE.Vector3(-3.5, 1.42, 2.2), name: "S7: Candyland & Aurora", icon: "🍭", task: "Build Aurora Monument" }
     ];
     this.currentZoneId = 1;
     this.visitedZones = new Set([1]);
+    this.stageCache = {};
+    this.worldModel = null;
+    this.isLoadingStage = false;
 
     this.walkableMeshes = [];
     this.groundRaycaster = new THREE.Raycaster();
@@ -72,7 +75,7 @@ class Game {
     this.initControls();
     this.initUI();
 
-    this.loadContinuousWorld();
+    this.loadStage(1, true);
 
     this.clock = new THREE.Clock();
     this.animate = this.animate.bind(this);
@@ -116,9 +119,9 @@ class Game {
     this.boy = new CoupleCharacter('boy', this.coupleNames.boy, true);
     this.girl = new CoupleCharacter('girl', this.coupleNames.girl, false);
 
-    this.boy.position.set(-48.2, 1.42, 2.2);
+    this.boy.position.set(-2.2, 1.42, 3.0);
     this.boy.baseY = 1.42;
-    this.girl.position.set(-48.2, 1.42, 1.65);
+    this.girl.position.set(-2.2, 1.42, 2.45);
     this.girl.baseY = 1.42;
 
     this.boy.setHoldingHands(this.isHoldingHands);
@@ -176,16 +179,73 @@ class Game {
     }
   }
 
-  loadContinuousWorld() {
-    const loader = new THREE.GLTFLoader();
+  loadStage(stageId, isInitial = false) {
+    const zone = this.stageZones.find(z => z.id === stageId);
+    if (!zone || this.isLoadingStage) return;
+
+    this.isLoadingStage = true;
     const loadingScreen = document.getElementById('loading-screen');
     const loadingText = document.getElementById('loading-text');
     const progressFill = document.getElementById('progress-fill');
 
+    if (loadingScreen && !this.stageCache[stageId]) {
+      loadingScreen.classList.remove('hidden');
+      if (loadingText) loadingText.textContent = `Loading ${zone.name}...`;
+      if (progressFill) progressFill.style.width = '15%';
+    }
+
+    const activateLoadedStage = (entry) => {
+      if (this.worldModel) {
+        this.scene.remove(this.worldModel);
+      }
+      this.worldModel = entry.scene;
+      this.walkableMeshes = entry.walkableMeshes;
+      this.scene.add(entry.scene);
+
+      this.currentZoneId = stageId;
+      this.visitedZones.add(stageId);
+      const titleEl = document.getElementById('stage-title');
+      if (titleEl) titleEl.textContent = zone.name;
+
+      // Position Leo & Mia cleanly at stage spawn
+      this.boy.position.copy(zone.spawn);
+      this.boy.baseY = zone.spawn.y;
+      this.boy.setFallen(false);
+      this.girl.position.set(zone.spawn.x, zone.spawn.y, zone.spawn.z - 0.55);
+      this.girl.baseY = zone.spawn.y;
+      this.girl.setFallen(false);
+
+      this.cameraYaw = stageId === 2 ? -Math.PI * 0.45 : -Math.PI * 0.25;
+      this.smoothCameraPos.set(zone.spawn.x, zone.spawn.y + 1.6, zone.spawn.z + 2.5);
+
+      this.lighting.setActiveStage(stageId);
+      this.ecosystem.setupStage(stageId);
+
+      if (loadingScreen) loadingScreen.classList.add('hidden');
+      this.isLoadingStage = false;
+
+      this.updateTaskChecklist();
+      this.updateStatsUI();
+      this.refreshMapDrawer();
+      this.updateNextStageBanner();
+
+      if (!isInitial) {
+        this.showWhisper(`${zone.icon} Welcome to ${zone.name}!`, 3200);
+        this.speech.say(this.getPartnerChar(), `Let's explore ${zone.name} together!`, 3200);
+      }
+    };
+
+    if (this.stageCache[stageId]) {
+      activateLoadedStage(this.stageCache[stageId]);
+      return;
+    }
+
+    const loader = new THREE.GLTFLoader();
     loader.load(
-      './stage_panel.glb?v=18',
+      `./stage_${stageId}.glb?v=19`,
       (gltf) => {
         const world = gltf.scene;
+        const stageWalkable = [];
         world.traverse((child) => {
           if (!child.isMesh) return;
           const nm = child.name.toLowerCase();
@@ -209,30 +269,31 @@ class Game {
           else if (nm.includes('cake') || nm.includes('wafer') || nm.includes('pink')) child.userData.terrain = 'candy';
           else child.userData.terrain = 'grass';
 
-          this.walkableMeshes.push(child);
+          stageWalkable.push(child);
         });
 
-        this.worldModel = world;
-        this.scene.add(world);
-        if (loadingScreen) loadingScreen.classList.add('hidden');
-        this.refreshMapDrawer();
+        const entry = { scene: world, walkableMeshes: stageWalkable };
+        this.stageCache[stageId] = entry;
+        activateLoadedStage(entry);
       },
       (xhr) => {
         if (xhr.total > 0) {
           const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-          if (loadingText) loadingText.textContent = `Loading: ${pct}%`;
+          if (loadingText) loadingText.textContent = `Loading ${zone.name}: ${pct}%`;
           if (progressFill) progressFill.style.width = `${pct}%`;
         }
       },
       (err) => {
-        console.error('Error loading continuous world GLB:', err);
+        console.error(`Error loading stage_${stageId}.glb:`, err);
         if (loadingScreen) loadingScreen.classList.add('hidden');
+        this.isLoadingStage = false;
       }
     );
   }
 
   getGroundHeight(x, z, currentY) {
-    if (this.walkableMeshes.length === 0) return { y: 1.42, terrain: 'grass' };
+    const defaultTerrain = this.currentZoneId === 7 ? 'candy' : 'grass';
+    if (this.walkableMeshes.length === 0) return { y: 1.42, terrain: defaultTerrain };
 
     this.groundRaycaster.set(new THREE.Vector3(x, currentY + 1.4, z), this.downVec);
     this.groundRaycaster.far = 3.2;
@@ -243,11 +304,11 @@ class Game {
       if (h.point.y >= 1.15 && h.point.y <= currentY + 1.0) {
         return {
           y: h.point.y,
-          terrain: h.object.userData.terrain || (x > 38 ? 'candy' : 'grass')
+          terrain: h.object.userData.terrain || defaultTerrain
         };
       }
     }
-    return { y: 1.42, terrain: x > 38 ? 'candy' : 'grass' };
+    return { y: 1.42, terrain: defaultTerrain };
   }
 
   initControls() {
@@ -487,6 +548,12 @@ class Game {
     document.getElementById('btn-hold-hands')?.addEventListener('click', () => this.toggleHoldHands());
     document.getElementById('btn-eat-snack')?.addEventListener('click', () => this.eatPackedSnack());
     document.getElementById('btn-context-action')?.addEventListener('click', () => this.triggerNearbyActivity());
+    document.getElementById('btn-go-next-stage')?.addEventListener('click', () => {
+      const nextId = this.currentZoneId + 1;
+      if (nextId <= 7 && this.ecosystem.unlockedStages.has(nextId)) {
+        this.loadStage(nextId);
+      }
+    });
 
     const btnSprint = document.getElementById('btn-sprint');
     if (btnSprint) {
@@ -558,8 +625,22 @@ class Game {
     const nextZone = this.stageZones.find(z => z.id === nextStageId);
     this.triggerHeartCelebration(24);
     if (this.audio) this.audio.playStageClear();
-    this.showWhisper(`🔓 ${nextZone ? nextZone.name : 'Next Stage'} Unlocked! Walk across the bridge!`, 5000);
+    this.showWhisper(`🔓 ${nextZone ? nextZone.name : 'Next Stage'} Unlocked! Tap Next Stage ➜`, 5000);
     this.refreshMapDrawer();
+    this.updateNextStageBanner();
+  }
+
+  updateNextStageBanner() {
+    const banner = document.getElementById('next-stage-banner');
+    const btn = document.getElementById('btn-go-next-stage');
+    if (!banner || !this.ecosystem) return;
+    const nextId = this.currentZoneId + 1;
+    const canAdvance = nextId <= 7 && this.ecosystem.unlockedStages.has(nextId);
+    banner.classList.toggle('hidden', !canAdvance);
+    if (canAdvance && btn) {
+      const nextZone = this.stageZones.find(z => z.id === nextId);
+      btn.textContent = `Go to Stage ${nextId}: ${nextZone ? nextZone.icon : ''} ➜`;
+    }
   }
 
   onSnackCollected(snack) {
@@ -780,17 +861,7 @@ class Game {
   }
 
   teleportToZone(zoneId) {
-    const z = this.stageZones.find(s => s.id === zoneId);
-    if (!z) return;
-    const active = this.getActiveChar();
-    const partner = this.getPartnerChar();
-    active.position.copy(z.spawn);
-    partner.position.set(z.spawn.x, z.spawn.y, z.spawn.z - 0.95);
-    this.cameraYaw = -Math.PI * 0.5;
-    this.currentZoneId = zoneId;
-    document.getElementById('stage-title').textContent = z.name;
-    this.updateTaskChecklist();
-    this.speech.say(partner, `Let's ${z.task.toLowerCase()}!`, 3600);
+    this.loadStage(zoneId);
   }
 
   takePhoto() {
@@ -877,18 +948,11 @@ class Game {
     // 2. Partner AI
     this.updatePartnerAI(active, partner, moveRes, delta);
 
-    // 3. Zone Detection & Task Checklist Update
-    const nearestZone = this.stageZones.reduce((best, z) =>
-      Math.abs(active.position.x - z.x) < Math.abs(active.position.x - best.x) ? z : best
-    );
-    if (nearestZone.id !== this.currentZoneId) {
-      this.currentZoneId = nearestZone.id;
-      document.getElementById('stage-title').textContent = nearestZone.name;
-      this.updateTaskChecklist();
-      if (!this.visitedZones.has(nearestZone.id)) {
-        this.visitedZones.add(nearestZone.id);
-        this.speech.say(partner, `Welcome to ${nearestZone.name}! Let's ${nearestZone.task.toLowerCase()}!`, 4000);
-      }
+    // 3. Stage Progression Banner Check
+    const titleEl = document.getElementById('stage-title');
+    const curZone = this.stageZones.find(z => z.id === this.currentZoneId);
+    if (titleEl && curZone && titleEl.textContent !== curZone.name) {
+      titleEl.textContent = curZone.name;
     }
 
     // 4. Contextual Proximity Action
@@ -954,16 +1018,8 @@ class Game {
       const dirZ = fwdZ * nf + rightZ * nr;
       const len = Math.hypot(dirX, dirZ) || 1;
 
-      let nextX = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -51.5, 51.5);
-      const nextZ = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.8, 4.8);
-
-      // Gentle Bridge Gate Lock check (unlocks as soon as Build OR Heart is done!)
-      for (const [stageStr, gate] of Object.entries(this.ecosystem.bridgeGates)) {
-        if (!gate.unlocked && nextX > gate.x - 0.6 && active.position.x <= gate.x - 0.6) {
-          nextX = gate.x - 0.6;
-          this.showWhisper(`Build or find the Heart in Stage ${Number(stageStr) - 1} to unlock bridge!`, 2400);
-        }
-      }
+      const nextX = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -7.0, 7.0);
+      const nextZ = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.6, 4.6);
 
       active.position.x = nextX;
       active.position.z = nextZ;

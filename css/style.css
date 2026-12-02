@@ -1114,3 +1114,47 @@ html, body {
     font-size: 0.78rem;
   }
 }
+
+/* ================= NEXT STAGE FLOATING PILL ================= */
+.next-stage-banner {
+  position: fixed;
+  bottom: calc(var(--safe-bottom) + 142px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(16, 10, 32, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1.5px solid #69f0ae;
+  border-radius: 999px;
+  padding: 6px 8px 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #69f0ae;
+  z-index: 33;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55), 0 0 16px rgba(105, 240, 174, 0.45);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.next-stage-banner.hidden {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+}
+
+.btn-next-pill {
+  background: linear-gradient(135deg, #00e676, #00b0ff);
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  color: #09131c;
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.btn-next-pill:active {
+  transform: scale(0.94);
+}

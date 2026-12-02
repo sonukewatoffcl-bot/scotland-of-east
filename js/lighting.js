@@ -18,15 +18,17 @@ class LightingManager {
 
     this.isNightMode = true;
 
+    // Stage lighting presets keyed by active Stage ID (all centered at 0,0,0)
     this.zoneProfiles = [
-      { id: 1, x: -45, nightFog: 0x160c2b, dayFog: 0x99dcff, accent: 0xff6699, nightDensity: 0.0042, dayDensity: 0.0020 },
-      { id: 2, x: -30, nightFog: 0x0b1c36, dayFog: 0x8be2ff, accent: 0x4fc3f7, nightDensity: 0.0042, dayDensity: 0.0020 },
-      { id: 3, x: -15, nightFog: 0x24131c, dayFog: 0xffe0b2, accent: 0xffa726, nightDensity: 0.0040, dayDensity: 0.0020 },
-      { id: 4, x: 0,   nightFog: 0x0d1738, dayFog: 0xa7efe2, accent: 0x64ffda, nightDensity: 0.0046, dayDensity: 0.0022 },
-      { id: 5, x: 15,  nightFog: 0x261a0e, dayFog: 0xfff0b3, accent: 0xffd54f, nightDensity: 0.0040, dayDensity: 0.0020 },
-      { id: 6, x: 30,  nightFog: 0x13082e, dayFog: 0xc5b8f0, accent: 0xb388ff, nightDensity: 0.0052, dayDensity: 0.0024 },
-      { id: 7, x: 45,  nightFog: 0x2b0c2e, dayFog: 0xffcce6, accent: 0xff4081, nightDensity: 0.0040, dayDensity: 0.0020 }
+      { id: 1, nightFog: 0x160c2b, dayFog: 0x99dcff, accent: 0xff6699, nightDensity: 0.0042, dayDensity: 0.0020 },
+      { id: 2, nightFog: 0x0b1c36, dayFog: 0x8be2ff, accent: 0x4fc3f7, nightDensity: 0.0042, dayDensity: 0.0020 },
+      { id: 3, nightFog: 0x24131c, dayFog: 0xffe0b2, accent: 0xffa726, nightDensity: 0.0040, dayDensity: 0.0020 },
+      { id: 4, nightFog: 0x0d1738, dayFog: 0xa7efe2, accent: 0x64ffda, nightDensity: 0.0046, dayDensity: 0.0022 },
+      { id: 5, nightFog: 0x261a0e, dayFog: 0xfff0b3, accent: 0xffd54f, nightDensity: 0.0040, dayDensity: 0.0020 },
+      { id: 6, nightFog: 0x13082e, dayFog: 0xc5b8f0, accent: 0xb388ff, nightDensity: 0.0052, dayDensity: 0.0024 },
+      { id: 7, nightFog: 0x2b0c2e, dayFog: 0xffcce6, accent: 0xff4081, nightDensity: 0.0040, dayDensity: 0.0020 }
     ];
+    this.activeStageId = 1;
 
     this.targetFogColor = new THREE.Color(0x160c2b);
     this.targetAccentColor = new THREE.Color(0xff6699);
@@ -128,14 +130,14 @@ class LightingManager {
       this.skyAuroras.push({ mesh, phase: idx * 1.5 });
     });
 
-    // Subtle glowing firefly motes (tiny warm round orbs, not butterflies)
+    // Subtle glowing firefly motes centered around the active island (-7..+7)
     const moteGeo = new THREE.SphereGeometry(0.055, 6, 6);
-    for (let i = 0; i < 48; i++) {
+    for (let i = 0; i < 24; i++) {
       const col = i % 2 === 0 ? 0xffea00 : 0x64ffda;
       const mote = new THREE.Mesh(moteGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
-      const cx = -46 + (i % 7) * 15 + (Math.random() - 0.5) * 9;
-      const cy = 1.9 + Math.random() * 2.2;
-      const cz = (Math.random() - 0.5) * 7.5;
+      const cx = (Math.random() - 0.5) * 14;
+      const cy = 1.8 + Math.random() * 2.2;
+      const cz = (Math.random() - 0.5) * 8.5;
       mote.position.set(cx, cy, cz);
       this.scene.add(mote);
       this.nightFireflies.push({ mesh: mote, home: new THREE.Vector3(cx, cy, cz), phase: Math.random() * 10 });
@@ -225,39 +227,27 @@ class LightingManager {
   toggleLightingMode() { return this.applyMode(!this.isNightMode); }
   toggleMode() { return this.toggleLightingMode(); }
 
-  updateZoneCrossfade(xPos, delta) {
-    const clampedX = Math.max(-45, Math.min(45, xPos));
-    const idxFloat = (clampedX + 45) / 15;
-    const i0 = Math.min(5, Math.max(0, Math.floor(idxFloat)));
-    const i1 = i0 + 1;
-    const t = Math.min(1, Math.max(0, idxFloat - i0));
+  setActiveStage(stageId) {
+    this.activeStageId = stageId;
+  }
 
-    const p0 = this.zoneProfiles[i0];
-    const p1 = this.zoneProfiles[i1];
-
-    const c0 = new THREE.Color(this.isNightMode ? p0.nightFog : p0.dayFog);
-    const c1 = new THREE.Color(this.isNightMode ? p1.nightFog : p1.dayFog);
-    this.targetFogColor.copy(c0).lerp(c1, t);
-
-    const a0 = new THREE.Color(p0.accent);
-    const a1 = new THREE.Color(p1.accent);
-    this.targetAccentColor.copy(a0).lerp(a1, t);
-
-    const d0 = this.isNightMode ? p0.nightDensity : p0.dayDensity;
-    const d1 = this.isNightMode ? p1.nightDensity : p1.dayDensity;
-    this.targetFogDensity = d0 + (d1 - d0) * t;
+  updateZoneCrossfade(delta) {
+    const p = this.zoneProfiles[(this.activeStageId || 1) - 1] || this.zoneProfiles[0];
+    this.targetFogColor.setHex(this.isNightMode ? p.nightFog : p.dayFog);
+    this.targetAccentColor.setHex(p.accent);
+    this.targetFogDensity = this.isNightMode ? p.nightDensity : p.dayDensity;
 
     const lerpRate = Math.min(1, delta * 3.5);
     this.scene.background.lerp(this.targetFogColor, lerpRate);
     this.scene.fog.color.lerp(this.targetFogColor, lerpRate);
     this.scene.fog.density += (this.targetFogDensity - this.scene.fog.density) * lerpRate;
     this.stageLight.color.lerp(this.targetAccentColor, lerpRate);
-    this.stageLight.position.x += (xPos - this.stageLight.position.x) * lerpRate;
+    this.stageLight.position.set(0, 4.5, 0);
 
-    this.mainLight.position.set(xPos + 14, 30, 18);
-    this.mainLight.target.position.set(xPos, 1.5, 0);
-    if (this.moonGroup) this.moonGroup.position.x = xPos;
-    if (this.sunGroup) this.sunGroup.position.x = xPos + 8;
+    this.mainLight.position.set(14, 30, 18);
+    this.mainLight.target.position.set(0, 1.5, 0);
+    if (this.moonGroup) this.moonGroup.position.x = 0;
+    if (this.sunGroup) this.sunGroup.position.x = 8;
   }
 
   update(time, delta, boyPos, girlPos, isHoldingHands, distance) {
@@ -269,7 +259,7 @@ class LightingManager {
       const midY = (boyPos.y + girlPos.y) / 2 + 0.75;
       const midZ = (boyPos.z + girlPos.z) / 2;
       this.coupleAuraLight.position.set(midX, midY, midZ);
-      this.updateZoneCrossfade(midX, delta);
+      this.updateZoneCrossfade(delta);
 
       if (isHoldingHands) {
         this.coupleAuraLight.intensity = (this.isNightMode ? 1.8 : 0.8) + 0.35 * Math.sin(time * 5.0);
