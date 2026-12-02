@@ -1,8 +1,7 @@
 // ===================================================================
-// SCOTLAND OF EAST — Seamless Continuous 3D Romantic Adventure
-// Dual-POV (1st-Person POV + 3rd-Person Spring-Arm Orbit),
-// Universal Controls (WASD + PointerLock / Dual-Thumb Mobile),
-// Autonomous Partner AI, Diegetic 3D Speech, & Discovery Hearts (0/6)
+// SCOTLAND OF EAST — Simple, Responsive, Rock-Solid 3D Adventure
+// Keyboard (WASD / Arrow Keys work immediately!) + Smooth Mobile Controls
+// 1st-Person Default + Instant 3rd-Person Toggle
 // ===================================================================
 
 class Game {
@@ -14,56 +13,45 @@ class Game {
       girl: localStorage.getItem('twohearts_girl_name') || 'Mia'
     };
 
-    // Core Mode & Camera State (Default: 1st-Person POV!)
-    this.povMode = 'first'; // 'first' | 'third'
-    this.activeKey = 'boy'; // 'boy' | 'girl'
+    // Default 1st-Person POV (can toggle to 3rd-person anytime via V or button)
+    this.povMode = 'first';
+    this.activeKey = 'boy';
     this.isHoldingHands = true;
-    this.isSprinting = false;
     this.isMapOpen = false;
-    this.lookSensitivity = parseFloat(localStorage.getItem('soe_sensitivity') || '1.0');
 
-    // Camera Angles (Yaw 0 faces along -Z/North, or +X toward Stage 2!)
-    // Start facing East (+X) along the path through Grand Archway (-PI/2 faces +X)
-    this.cameraYaw = -Math.PI * 0.45;
-    this.cameraPitch = -0.05;
+    // Facing East (+X) along the path
+    this.cameraYaw = -Math.PI * 0.5;
+    this.cameraPitch = -0.04;
     this.smoothCameraPos = new THREE.Vector3(-49, 3.0, 2.2);
     this.headBobPhase = 0;
 
-    // Zone definitions across the continuous panel (X = -45 .. +45)
     this.stageZones = [
-      { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.4), name: "S1: Grand Archway", icon: "🌸", clue: "Hold hands under the falling archway petals" },
-      { id: 2, x: -30, spawn: new THREE.Vector3(-34.8, 1.45, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", clue: "Cross the rope bridge & watch the glowing fish" },
-      { id: 3, x: -15, spawn: new THREE.Vector3(-18.5, 1.56, 1.2), name: "S3: Forest Campsite", icon: "⛺", clue: "Toast a golden marshmallow by the campfire" },
-      { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", clue: "Chime all 3 musical glowing mushrooms" },
-      { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", clue: "Turn 3 sleepy sunflowers toward the light" },
-      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", clue: "Release a wishing lantern near the forest fox" },
-      { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", clue: "Celebrate beneath the rainbow aurora sky!" }
+      { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.2), name: "S1: Grand Archway", icon: "🌸", clue: "Search behind the Grand Archway!" },
+      { id: 2, x: -30, spawn: new THREE.Vector3(-34.2, 1.42, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", clue: "Cross the rope bridge to the far cliff!" },
+      { id: 3, x: -15, spawn: new THREE.Vector3(-18.0, 1.54, 1.2), name: "S3: Forest Campsite", icon: "⛺", clue: "Check near the cozy tent & campfire!" },
+      { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", clue: "Search among the glowing mushrooms!" },
+      { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", clue: "Look inside the sunflower heart arch!" },
+      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", clue: "Visit the fox & glowing hollow tree!" },
+      { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", clue: "Enjoy the rainbow aurora celebration!" }
     ];
     this.currentZoneId = 1;
     this.visitedZones = new Set([1]);
 
-    // Walkable surface raycasting cache
+    // Walkable height raycaster across ALL non-weather world surfaces
     this.walkableMeshes = [];
     this.groundRaycaster = new THREE.Raycaster();
     this.downVec = new THREE.Vector3(0, -1, 0);
 
-    // Input State
+    // Input States
     this.keys = {};
-    this.leftStick = { active: false, touchId: null, startX: 0, startY: 0, dirX: 0, dirZ: 0, mag: 0 };
-    this.rightLook = { active: false, touchId: null, lastX: 0, lastY: 0 };
+    this.leftStick = { active: false, touchId: null, startX: 0, startY: 0, dirX: 0, dirZ: 0 };
+    this.touchLook = { active: false, touchId: null, lastX: 0, lastY: 0 };
     this.mouseDragging = false;
     this.lastMouse = { x: 0, y: 0 };
-
-    // Auto-hide HUD while walking
-    this.walkingTime = 0;
-    this.hudAutoHidden = false;
-    this.holdingContextAction = false;
-    this.sparkleCooldown = 0;
 
     this.initThree();
     this.initManagers();
     this.initCharactersAndRig();
-    this.initHandLinkFX();
     this.initControls();
     this.initUI();
 
@@ -74,9 +62,6 @@ class Game {
     requestAnimationFrame(this.animate);
   }
 
-  // -----------------------------------------------------------------
-  // 1. Three.js Renderer & Camera
-  // -----------------------------------------------------------------
   initThree() {
     this.scene = new THREE.Scene();
 
@@ -106,7 +91,6 @@ class Game {
     this.speech = new SpeechBubbleManager();
     this.ecosystem = new WorldEcosystem(this.scene, this);
 
-    // Add ecosystem bridges to walkable raycast list
     this.ecosystem.bridgeMeshes.forEach(m => this.walkableMeshes.push(m));
   }
 
@@ -114,10 +98,9 @@ class Game {
     this.boy = new CoupleCharacter('boy', this.coupleNames.boy, true);
     this.girl = new CoupleCharacter('girl', this.coupleNames.girl, false);
 
-    // Spawn at Stage 1 Grand Archway arrival overlooking the path
     this.boy.position.set(-48.2, 1.42, 2.2);
     this.boy.baseY = 1.42;
-    this.girl.position.set(-48.2, 1.42, 1.25);
+    this.girl.position.set(-48.2, 1.42, 1.3);
     this.girl.baseY = 1.42;
 
     this.boy.setHoldingHands(this.isHoldingHands);
@@ -130,19 +113,8 @@ class Game {
     this.applyPOVVisibility();
   }
 
-  initHandLinkFX() {
-    const mat = new THREE.MeshBasicMaterial({ color: 0xff80ab, transparent: true, opacity: 0.75 });
-    this.handLinkSpark = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), mat);
-    this.scene.add(this.handLinkSpark);
-  }
-
-  getActiveChar() {
-    return this.activeKey === 'boy' ? this.boy : this.girl;
-  }
-
-  getPartnerChar() {
-    return this.activeKey === 'boy' ? this.girl : this.boy;
-  }
+  getActiveChar() { return this.activeKey === 'boy' ? this.boy : this.girl; }
+  getPartnerChar() { return this.activeKey === 'boy' ? this.girl : this.boy; }
 
   applyPOVVisibility() {
     const active = this.getActiveChar();
@@ -153,21 +125,16 @@ class Game {
     partner.setFirstPersonHidden(false);
     this.fpRig.setCharacterStyle(active.isBoy);
 
-    const reticle = document.getElementById('fps-reticle');
-    if (reticle) reticle.classList.toggle('visible', isFirst);
-
     const povIcon = document.getElementById('pov-icon');
     const povLabel = document.getElementById('pov-label');
     if (povIcon) povIcon.textContent = isFirst ? '👁️' : '🎥';
-    if (povLabel) povLabel.textContent = isFirst ? '1st' : '3rd';
+    if (povLabel) povLabel.textContent = isFirst ? '1st View' : '3rd View';
 
-    const swapLabel = document.getElementById('swap-label');
-    if (swapLabel) swapLabel.textContent = active.name;
+    const swapBtn = document.getElementById('btn-swap');
+    if (swapBtn) swapBtn.textContent = `🔄 Play as: ${active.name}`;
   }
 
-  // -----------------------------------------------------------------
-  // 2. Load Continuous 7-Stage Blender Panel World
-  // -----------------------------------------------------------------
+  // Load Continuous World cleanly
   loadContinuousWorld() {
     const loader = new THREE.GLTFLoader();
     const loadingScreen = document.getElementById('loading-screen');
@@ -175,7 +142,7 @@ class Game {
     const progressFill = document.getElementById('progress-fill');
 
     loader.load(
-      './stage_panel.glb?v=12',
+      './stage_panel.glb?v=13',
       (gltf) => {
         const world = gltf.scene;
         world.traverse((child) => {
@@ -183,13 +150,11 @@ class Game {
           const nm = child.name.toLowerCase();
           const matName = child.material && child.material.name ? child.material.name.toLowerCase() : '';
 
-          // Remove any leftover static dolls
           if (nm.includes('boy') || nm.includes('girl') || nm.includes('camper') || nm.includes('explorer') || nm.includes('doll')) {
             child.visible = false;
             return;
           }
 
-          // Make Blender weather/mist puffs wispy translucent so 1st-person vision is crystal clear
           if (nm.includes('weather') || nm.includes('mist') || nm.includes('rain') || matName.includes('haze') || matName.includes('mist')) {
             if (child.material) {
               child.material = child.material.clone();
@@ -204,43 +169,23 @@ class Game {
           child.castShadow = true;
           child.receiveShadow = true;
 
-          // Register ground, cliffs, bridges, stones, terraces for terrain height & sound detection
-          const isWalkable =
-            nm.includes('meadow') || nm.includes('island') || nm.includes('cliff') ||
-            nm.includes('terrace') || nm.includes('plateau') || nm.includes('surface') ||
-            nm.includes('plank') || nm.includes('bridge') || nm.includes('stone') ||
-            nm.includes('path') || nm.includes('tile') || nm.includes('clearing') ||
-            nm.includes('river') || nm.includes('stream') || nm.includes('bank') ||
-            nm.includes('mound') || nm.includes('cake hill');
+          if (nm.includes('plank') || nm.includes('bridge')) child.userData.terrain = 'wood';
+          else if (nm.includes('stone') || nm.includes('tile') || nm.includes('path')) child.userData.terrain = 'stone';
+          else if (nm.includes('cake') || nm.includes('wafer') || nm.includes('pink')) child.userData.terrain = 'candy';
+          else child.userData.terrain = 'grass';
 
-          if (isWalkable) {
-            if (nm.includes('plank') || nm.includes('bridge')) {
-              child.userData.terrain = 'wood';
-            } else if (nm.includes('stone') || nm.includes('tile') || nm.includes('path')) {
-              child.userData.terrain = 'stone';
-            } else if (nm.includes('cake') || nm.includes('wafer') || nm.includes('pink')) {
-              child.userData.terrain = 'candy';
-            } else {
-              child.userData.terrain = 'grass';
-            }
-            this.walkableMeshes.push(child);
-          }
+          this.walkableMeshes.push(child);
         });
 
         this.worldModel = world;
         this.scene.add(world);
-
-        // Snap characters onto exact terrain height on initial load
-        this.snapToTerrain(this.boy);
-        this.snapToTerrain(this.girl);
-
         if (loadingScreen) loadingScreen.classList.add('hidden');
         this.refreshMapDrawer();
       },
       (xhr) => {
         if (xhr.total > 0) {
           const pct = Math.min(100, Math.round((xhr.loaded / xhr.total) * 100));
-          if (loadingText) loadingText.textContent = `Loading world: ${pct}%`;
+          if (loadingText) loadingText.textContent = `Loading: ${pct}%`;
           if (progressFill) progressFill.style.width = `${pct}%`;
         }
       },
@@ -251,82 +196,92 @@ class Game {
     );
   }
 
-  sampleTerrain(x, z, currentY) {
-    if (this.walkableMeshes.length === 0) return { hit: true, y: 1.42, terrain: 'grass' };
+  // Smooth terrain height lookup — NEVER blocks player movement
+  getGroundHeight(x, z, currentY) {
+    if (this.walkableMeshes.length === 0) return { y: 1.42, terrain: 'grass' };
 
-    this.groundRaycaster.set(new THREE.Vector3(x, currentY + 1.8, z), this.downVec);
-    this.groundRaycaster.far = 5.0;
+    this.groundRaycaster.set(new THREE.Vector3(x, currentY + 1.4, z), this.downVec);
+    this.groundRaycaster.far = 3.2;
     const hits = this.groundRaycaster.intersectObjects(this.walkableMeshes, false);
 
-    if (hits.length > 0) {
-      const topHit = hits[0];
-      const nm = topHit.object.name ? topHit.object.name.toLowerCase() : '';
-      // Avoid stepping into deep water/river base when not on a bridge plank
-      if ((nm.includes('river base') || nm.includes('lagoon')) && topHit.point.y < 0.7) {
-        return { hit: false, y: currentY, terrain: 'water' };
+    for (let i = 0; i < hits.length; i++) {
+      const h = hits[i];
+      // Ignore tall trees/arches above waist height and ignore underwater base
+      if (h.point.y >= 1.15 && h.point.y <= currentY + 1.0) {
+        return {
+          y: h.point.y,
+          terrain: h.object.userData.terrain || (x > 38 ? 'candy' : 'grass')
+        };
       }
-      const terrain = topHit.object.userData.terrain || (x > 38 ? 'candy' : 'grass');
-      return { hit: true, y: topHit.point.y, terrain };
     }
-    return { hit: false, y: currentY, terrain: 'grass' };
-  }
-
-  snapToTerrain(char) {
-    const res = this.sampleTerrain(char.position.x, char.position.z, char.position.y + 1.0);
-    if (res.hit) {
-      char.position.y = res.y;
-      char.baseY = res.y;
-      char.currentTerrain = res.terrain;
-    }
+    // Smooth fallback height so you NEVER get stuck!
+    return { y: 1.42, terrain: x > 38 ? 'candy' : 'grass' };
   }
 
   // -----------------------------------------------------------------
-  // 3. Universal Controls (Desktop PointerLock + Dual-Thumb Touch)
+  // Simple, Instant Keyboard + Drag Look + Mobile Touch Controls
   // -----------------------------------------------------------------
   initControls() {
     const canvas = this.renderer.domElement;
 
-    // Desktop Pointer Lock + Mouse Look
-    canvas.addEventListener('click', () => {
-      if (this.isMapOpen) return;
-      const intro = document.getElementById('title-intro-popup');
-      if (intro && !intro.classList.contains('fade-out')) return;
-      if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
-        try { canvas.requestPointerLock(); } catch (e) {}
-      }
-    });
-
+    // 1. Desktop Drag to Look (No Pointer-Lock trap!)
     canvas.addEventListener('mousedown', (e) => {
-      if (document.pointerLockElement !== canvas) {
-        this.mouseDragging = true;
-        this.lastMouse = { x: e.clientX, y: e.clientY };
-      }
+      this.mouseDragging = true;
+      this.lastMouse = { x: e.clientX, y: e.clientY };
     });
     window.addEventListener('mouseup', () => { this.mouseDragging = false; });
-
     window.addEventListener('mousemove', (e) => {
-      this.wakeHUD();
-      const sens = 0.0024 * this.lookSensitivity;
-      if (document.pointerLockElement === canvas) {
-        this.cameraYaw -= e.movementX * sens;
-        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - e.movementY * sens, -1.15, 1.05);
-      } else if (this.mouseDragging) {
-        const dx = e.clientX - this.lastMouse.x;
-        const dy = e.clientY - this.lastMouse.y;
-        this.lastMouse = { x: e.clientX, y: e.clientY };
-        this.cameraYaw -= dx * sens * 1.4;
-        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * sens * 1.4, -1.15, 1.05);
-      }
+      if (!this.mouseDragging) return;
+      const dx = e.clientX - this.lastMouse.x;
+      const dy = e.clientY - this.lastMouse.y;
+      this.lastMouse = { x: e.clientX, y: e.clientY };
+      this.cameraYaw -= dx * 0.0045;
+      this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * 0.0045, -1.0, 0.9);
     });
 
-    // Mobile Left Thumbstick (Move + Outer Ring Sprint)
+    // 2. Touch Look anywhere on Canvas (right side / non-joystick)
+    canvas.addEventListener('touchstart', (e) => {
+      const t = e.changedTouches[0];
+      if (!t) return;
+      this.touchLook.active = true;
+      this.touchLook.touchId = t.identifier;
+      this.touchLook.lastX = t.clientX;
+      this.touchLook.lastY = t.clientY;
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!this.touchLook.active) return;
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        if (t.identifier === this.touchLook.touchId) {
+          const dx = t.clientX - this.touchLook.lastX;
+          const dy = t.clientY - this.touchLook.lastY;
+          this.touchLook.lastX = t.clientX;
+          this.touchLook.lastY = t.clientY;
+          this.cameraYaw -= dx * 0.005;
+          this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * 0.005, -1.0, 0.9);
+        }
+      }
+    }, { passive: true });
+
+    const endTouchLook = (e) => {
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        if (e.changedTouches[i].identifier === this.touchLook.touchId) {
+          this.touchLook.active = false;
+        }
+      }
+    };
+    window.addEventListener('touchend', endTouchLook);
+    window.addEventListener('touchcancel', endTouchLook);
+
+    // 3. Left Thumbstick
     const leftZone = document.getElementById('left-thumb-zone');
     const knob = document.getElementById('joystick-knob');
     if (leftZone && knob) {
       const maxDist = 42;
       const startLeft = (e) => {
         e.preventDefault();
-        this.wakeHUD();
+        e.stopPropagation();
         const t = e.changedTouches ? e.changedTouches[0] : e;
         const rect = leftZone.getBoundingClientRect();
         this.leftStick.active = true;
@@ -355,7 +310,6 @@ class Game {
         knob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
         this.leftStick.dirX = kx / maxDist;
         this.leftStick.dirZ = ky / maxDist;
-        this.leftStick.mag = clamped / maxDist;
       };
       const endLeft = (e) => {
         if (e.changedTouches && this.leftStick.touchId !== 'mouse') {
@@ -368,7 +322,6 @@ class Game {
         this.leftStick.active = false;
         this.leftStick.dirX = 0;
         this.leftStick.dirZ = 0;
-        this.leftStick.mag = 0;
         knob.style.transform = 'translate(-50%, -50%)';
       };
 
@@ -381,125 +334,78 @@ class Game {
       window.addEventListener('mouseup', () => { if (this.leftStick.touchId === 'mouse') endLeft({}); });
     }
 
-    // Mobile Right Thumb 360° Look Pad
-    const rightZone = document.getElementById('right-look-zone');
-    if (rightZone) {
-      rightZone.addEventListener('touchstart', (e) => {
-        const t = e.changedTouches[0];
-        this.rightLook.active = true;
-        this.rightLook.touchId = t.identifier;
-        this.rightLook.lastX = t.clientX;
-        this.rightLook.lastY = t.clientY;
-        this.wakeHUD();
-      }, { passive: true });
-
-      window.addEventListener('touchmove', (e) => {
-        if (!this.rightLook.active) return;
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          const t = e.changedTouches[i];
-          if (t.identifier === this.rightLook.touchId) {
-            const dx = t.clientX - this.rightLook.lastX;
-            const dy = t.clientY - this.rightLook.lastY;
-            this.rightLook.lastX = t.clientX;
-            this.rightLook.lastY = t.clientY;
-            const sens = 0.005 * this.lookSensitivity;
-            this.cameraYaw -= dx * sens;
-            this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * sens, -1.15, 1.05);
-          }
-        }
-      }, { passive: true });
-
-      const endRight = (e) => {
-        for (let i = 0; i < e.changedTouches.length; i++) {
-          if (e.changedTouches[i].identifier === this.rightLook.touchId) {
-            this.rightLook.active = false;
-          }
-        }
-      };
-      window.addEventListener('touchend', endRight);
-      window.addEventListener('touchcancel', endRight);
-    }
-
-    // Keyboard Controls
+    // 4. Universal Keyboard Listeners (Always Active!)
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-      const k = e.key.toLowerCase();
-      this.keys[k] = true;
-      this.wakeHUD();
 
-      if (k === 'v') this.togglePOV();
-      else if (k === 'tab') { e.preventDefault(); this.swapPOVCharacter(); }
-      else if (k === 'h') this.toggleHoldHands();
-      else if (k === 'm') this.toggleMapDrawer();
-      else if (k === ' ') { e.preventDefault(); this.triggerJump(); }
-      else if (k === 'e') {
-        this.holdingContextAction = true;
-        this.handleContextInteractPress();
+      // Auto-dismiss opening popup if user presses any movement/action key!
+      const intro = document.getElementById('title-intro-popup');
+      if (intro && !intro.classList.contains('fade-out')) {
+        this.dismissTitlePopup();
       }
+
+      const code = e.code;
+      const key = e.key.toLowerCase();
+      this.keys[code] = true;
+      this.keys[key] = true;
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+        e.preventDefault();
+      }
+
+      if (key === 'v') this.togglePOV();
+      else if (key === 'h') this.toggleHoldHands();
+      else if (key === 'm') this.toggleMapDrawer();
+      else if (code === 'Space') this.triggerJump();
+      else if (key === 'e' || key === 'enter') this.triggerNearbyActivity();
     });
 
     window.addEventListener('keyup', (e) => {
-      const k = e.key.toLowerCase();
-      this.keys[k] = false;
-      if (k === 'e') this.holdingContextAction = false;
+      this.keys[e.code] = false;
+      this.keys[e.key.toLowerCase()] = false;
     });
   }
 
-  // -----------------------------------------------------------------
-  // 4. UI Bindings & Collapsible Map Drawer
-  // -----------------------------------------------------------------
-  initUI() {
+  dismissTitlePopup() {
     const titlePopup = document.getElementById('title-intro-popup');
+    if (titlePopup && !titlePopup.classList.contains('fade-out')) {
+      titlePopup.classList.add('fade-out');
+      if (this.audio) {
+        this.audio.init();
+        this.audio.playChime(660);
+      }
+      setTimeout(() => {
+        this.speech.say(this.getPartnerChar(), `Let's explore Scotland Of East together, ${this.getActiveChar().name}!`, 4200);
+      }, 600);
+    }
+  }
+
+  initUI() {
     const titleCoupleSub = document.getElementById('title-couple-sub');
     if (titleCoupleSub) {
-      titleCoupleSub.textContent = `A Seamless First-Person & Couple Journey for ${this.coupleNames.boy} & ${this.coupleNames.girl}`;
+      titleCoupleSub.textContent = `Explore together as ${this.coupleNames.boy} & ${this.coupleNames.girl}`;
     }
 
-    const dismissIntro = () => {
-      if (titlePopup && !titlePopup.classList.contains('fade-out')) {
-        titlePopup.classList.add('fade-out');
-        if (this.audio) {
-          this.audio.init();
-          this.audio.playChime(660);
-        }
-        setTimeout(() => {
-          this.speech.say(this.getPartnerChar(), `Look at the Grand Archway ahead, ${this.getActiveChar().name}! Let's explore together!`, 4600);
-        }, 700);
-      }
-    };
-    const btnStart = document.getElementById('btn-start-adventure');
-    if (btnStart) btnStart.addEventListener('click', dismissIntro);
-    if (titlePopup) titlePopup.addEventListener('click', dismissIntro);
+    document.getElementById('btn-start-adventure')?.addEventListener('click', () => this.dismissTitlePopup());
+    document.getElementById('title-intro-popup')?.addEventListener('click', () => this.dismissTitlePopup());
 
-    // Top HUD Actions
     document.getElementById('btn-pov')?.addEventListener('click', () => this.togglePOV());
-    document.getElementById('btn-swap')?.addEventListener('click', () => this.swapPOVCharacter());
     document.getElementById('btn-mood')?.addEventListener('click', () => this.toggleDayNight());
     document.getElementById('btn-map')?.addEventListener('click', () => this.toggleMapDrawer());
 
-    // Mobile / Action Buttons
     document.getElementById('btn-jump')?.addEventListener('click', () => this.triggerJump());
     document.getElementById('btn-hold-hands')?.addEventListener('click', () => this.toggleHoldHands());
+    document.getElementById('btn-context-action')?.addEventListener('click', () => this.triggerNearbyActivity());
 
-    // Contextual Proximity Action Button (Tap or Hold for marshmallow!)
-    const ctxBtn = document.getElementById('btn-context-action');
-    if (ctxBtn) {
-      const pressDown = (e) => {
-        e.preventDefault();
-        this.holdingContextAction = true;
-        this.handleContextInteractPress();
-      };
-      const pressUp = () => { this.holdingContextAction = false; };
-      ctxBtn.addEventListener('touchstart', pressDown, { passive: false });
-      ctxBtn.addEventListener('touchend', pressUp);
-      ctxBtn.addEventListener('mousedown', pressDown);
-      window.addEventListener('mouseup', pressUp);
-    }
-
-    // Drawer Controls
     document.getElementById('btn-close-drawer')?.addEventListener('click', () => this.toggleMapDrawer(false));
     document.getElementById('map-drawer')?.addEventListener('click', (e) => {
       if (e.target.id === 'map-drawer') this.toggleMapDrawer(false);
+    });
+
+    document.getElementById('btn-swap')?.addEventListener('click', () => {
+      this.activeKey = this.activeKey === 'boy' ? 'girl' : 'boy';
+      this.applyPOVVisibility();
+      this.audio.playChime(740);
     });
 
     document.getElementById('btn-drawer-photo')?.addEventListener('click', () => this.takePhoto());
@@ -508,15 +414,6 @@ class Game {
       e.target.textContent = enabled ? '🎵 Sound: On' : '🔇 Sound: Off';
     });
     document.getElementById('btn-drawer-mood')?.addEventListener('click', () => this.toggleDayNight());
-
-    const sliderSens = document.getElementById('slider-sensitivity');
-    if (sliderSens) {
-      sliderSens.value = this.lookSensitivity;
-      sliderSens.addEventListener('input', (e) => {
-        this.lookSensitivity = parseFloat(e.target.value);
-        localStorage.setItem('soe_sensitivity', String(this.lookSensitivity));
-      });
-    }
 
     const inputBoy = document.getElementById('input-boy-name');
     const inputGirl = document.getElementById('input-girl-name');
@@ -536,7 +433,6 @@ class Game {
       }
       this.applyPOVVisibility();
       this.audio.playChime(659);
-      this.speech.say(this.getPartnerChar(), `Ready to explore together, ${this.getActiveChar().name}!`, 3000);
     });
   }
 
@@ -544,15 +440,6 @@ class Game {
     this.povMode = this.povMode === 'first' ? 'third' : 'first';
     this.applyPOVVisibility();
     this.audio.playChime(587);
-    this.wakeHUD();
-  }
-
-  swapPOVCharacter() {
-    this.activeKey = this.activeKey === 'boy' ? 'girl' : 'boy';
-    this.applyPOVVisibility();
-    this.audio.playChime(740);
-    this.speech.say(this.getPartnerChar(), `Now seeing through ${this.getActiveChar().name}'s eyes!`, 2600);
-    this.wakeHUD();
   }
 
   toggleHoldHands() {
@@ -560,21 +447,18 @@ class Game {
     this.boy.setHoldingHands(this.isHoldingHands);
     this.girl.setHoldingHands(this.isHoldingHands);
     document.getElementById('btn-hold-hands')?.classList.toggle('active', this.isHoldingHands);
-
     if (this.isHoldingHands) {
       this.audio.playHoldHands();
       this.triggerHeartCelebration(8);
-      this.speech.say(this.getPartnerChar(), "Hand in hand feels so warm.", 2800);
     }
-    this.wakeHUD();
   }
 
   triggerJump() {
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
-    const boost = Math.abs(active.position.x) < 7.5 ? 9.5 : 7.2; // Bouncier in Mushroom forest!
+    const boost = Math.abs(active.position.x) < 7.5 ? 9.5 : 7.2;
     active.jump(boost);
-    setTimeout(() => partner.jump(boost), 110);
+    setTimeout(() => partner.jump(boost), 100);
     this.audio.playTerrainFootstep(active.currentTerrain);
   }
 
@@ -589,11 +473,7 @@ class Game {
 
   toggleMapDrawer(forceState) {
     this.isMapOpen = forceState !== undefined ? forceState : !this.isMapOpen;
-    const drawer = document.getElementById('map-drawer');
-    if (drawer) drawer.classList.toggle('open', this.isMapOpen);
-    if (this.isMapOpen && document.pointerLockElement && document.exitPointerLock) {
-      try { document.exitPointerLock(); } catch (e) {}
-    }
+    document.getElementById('map-drawer')?.classList.toggle('open', this.isMapOpen);
     this.refreshMapDrawer();
   }
 
@@ -610,7 +490,7 @@ class Game {
       btn.className = 'map-stage-item' + (z.id === this.currentZoneId ? ' current' : '');
       const hasHeart = z.id <= 6;
       const found = hasHeart && this.ecosystem.discoveredHearts.has(z.id);
-      const badge = !hasHeart ? '✨ Finale' : (found ? '💖 Found' : '🤍 Hidden');
+      const badge = !hasHeart ? '✨ Finale' : (found ? '💖 Found' : '🤍 Search');
 
       btn.innerHTML = `
         <div class="map-stage-left">
@@ -636,13 +516,11 @@ class Game {
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
     active.position.copy(z.spawn);
-    partner.position.set(z.spawn.x, z.spawn.y, z.spawn.z - 1.0);
-    this.snapToTerrain(active);
-    this.snapToTerrain(partner);
-    this.cameraYaw = -Math.PI * 0.45;
+    partner.position.set(z.spawn.x, z.spawn.y, z.spawn.z - 0.95);
+    this.cameraYaw = -Math.PI * 0.5;
     this.currentZoneId = zoneId;
-    this.updateZoneHUD(z);
-    this.speech.say(partner, `${z.clue}!`, 3800);
+    document.getElementById('stage-title').textContent = z.name;
+    this.speech.say(partner, z.clue, 3800);
   }
 
   takePhoto() {
@@ -654,13 +532,11 @@ class Game {
     this.audio.playChime(880);
   }
 
-  handleContextInteractPress() {
+  triggerNearbyActivity() {
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
-    const ctx = this.ecosystem.getContextInteraction(active.position);
-    if (ctx && !ctx.holdAction) {
-      this.ecosystem.triggerContextAction(ctx, active, partner, this.isHoldingHands);
-    }
+    const act = this.ecosystem.getNearbyActivity(active.position);
+    if (act) this.ecosystem.runSimpleActivity(act, active, partner);
   }
 
   onHeartDiscovered(stageId, label) {
@@ -676,15 +552,14 @@ class Game {
 
     this.triggerHeartCelebration(16);
     if (this.audio) this.audio.playHeartCollect();
-    this.showWhisper(`💖 Heart ${count}/6 Discovered: ${label}!`, 4500);
+    this.showWhisper(`💖 Heart ${count}/6 Found: ${label}!`, 4000);
     this.refreshMapDrawer();
   }
 
   onAllStagesGrandFinale() {
-    this.triggerHeartCelebration(30);
+    this.triggerHeartCelebration(28);
     if (this.audio) this.audio.playStageClear();
-    this.speech.say(this.getPartnerChar(), `All 6 Love Hearts discovered across Scotland Of East!`, 5500);
-    this.showWhisper(`🍭 Rainbow Aurora Finale Unlocked! Enjoy Candyland together!`, 6000);
+    this.speech.say(this.getPartnerChar(), `We found all 6 Hearts across Scotland Of East!`, 5000);
   }
 
   showWhisper(text, duration = 3500) {
@@ -695,14 +570,6 @@ class Game {
     pill.classList.remove('hidden');
     clearTimeout(this.whisperTimer);
     this.whisperTimer = setTimeout(() => pill.classList.add('hidden'), duration);
-  }
-
-  wakeHUD() {
-    this.walkingTime = 0;
-    if (this.hudAutoHidden) {
-      this.hudAutoHidden = false;
-      document.getElementById('top-hud')?.classList.remove('hud-walking');
-    }
   }
 
   triggerHeartCelebration(count = 10) {
@@ -721,127 +588,86 @@ class Game {
     }
   }
 
-  updateZoneHUD(zone) {
-    const titleEl = document.getElementById('stage-title');
-    if (titleEl) titleEl.textContent = zone.name;
-  }
-
-  // -----------------------------------------------------------------
-  // 5. Main Loop: Movement, Companion AI, Camera & Ecosystem
-  // -----------------------------------------------------------------
   animate() {
     requestAnimationFrame(this.animate);
 
     const delta = Math.min(this.clock.getDelta(), 0.08);
     const time = this.clock.getElapsedTime();
-
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
 
-    // 1. Update Active Player Movement
+    // 1. Movement & Turning
     const moveRes = this.updatePlayerMovement(active, delta);
 
-    // 2. Auto-Hide HUD while continuously walking
-    if (moveRes.isMoving) {
-      this.walkingTime += delta;
-      if (this.walkingTime > 1.7 && !this.hudAutoHidden) {
-        this.hudAutoHidden = true;
-        document.getElementById('top-hud')?.classList.add('hud-walking');
-      }
-    } else {
-      this.wakeHUD();
-    }
+    // 2. Partner AI
+    this.updatePartnerAI(active, partner, moveRes, delta);
 
-    // 3. Autonomous Partner AI Steering & Head Look
-    this.updatePartnerAI(active, partner, moveRes, delta, time);
-
-    // 4. Linked Hands 3D Spark Ribbon
-    if (this.isHoldingHands && active.position.distanceTo(partner.position) < 1.65) {
-      const pHand = partner.getHandWorldPos(partner.isBoy ? 'right' : 'left');
-      const aHand = this.povMode === 'first'
-        ? active.position.clone().lerp(pHand, 0.5).setY(active.position.y + 0.95)
-        : active.getHandWorldPos(active.isBoy ? 'right' : 'left');
-      this.handLinkSpark.position.lerpVectors(aHand, pHand, 0.5);
-      this.handLinkSpark.visible = true;
-
-      this.sparkleCooldown -= delta;
-      if (moveRes.isMoving && this.sparkleCooldown <= 0) {
-        this.sparkleCooldown = 0.55;
-        this.handLinkSpark.scale.setScalar(1.3);
-      } else {
-        this.handLinkSpark.scale.lerp(new THREE.Vector3(0.75, 0.75, 0.75), delta * 6);
-      }
-    } else {
-      this.handLinkSpark.visible = false;
-    }
-
-    // 5. Seamless Zone Detection & Companion Hints
+    // 3. Stage Zone Detection
     const nearestZone = this.stageZones.reduce((best, z) =>
       Math.abs(active.position.x - z.x) < Math.abs(active.position.x - best.x) ? z : best
     );
     if (nearestZone.id !== this.currentZoneId) {
       this.currentZoneId = nearestZone.id;
-      this.updateZoneHUD(nearestZone);
+      document.getElementById('stage-title').textContent = nearestZone.name;
       if (!this.visitedZones.has(nearestZone.id)) {
         this.visitedZones.add(nearestZone.id);
-        this.speech.say(partner, nearestZone.clue, 4400);
+        this.speech.say(partner, nearestZone.clue, 4000);
       }
     }
 
-    // 6. Contextual Interaction Check & Toast Mini-Game
-    const ctx = this.ecosystem.getContextInteraction(active.position);
+    // 4. Nearby Simple Activity Prompt
+    const act = this.ecosystem.getNearbyActivity(active.position);
     const ctxWrap = document.getElementById('context-action-wrap');
     if (ctxWrap) {
-      if (ctx) {
-        document.getElementById('ctx-icon').textContent = ctx.icon;
-        document.getElementById('ctx-label').textContent = ctx.label;
+      if (act) {
+        document.getElementById('ctx-icon').textContent = act.icon;
+        document.getElementById('ctx-label').textContent = act.label;
         ctxWrap.classList.add('visible');
       } else {
         ctxWrap.classList.remove('visible');
       }
     }
-    const isToasting = !!(ctx && ctx.id === 's3_campfire' && this.holdingContextAction);
-    this.ecosystem.updateToastMinigame(isToasting, delta, active, partner);
 
-    // 7. Reactive Ecosystem, Lighting & Spatial Audio
-    this.ecosystem.update(time, delta, this.boy.position, this.girl.position, this.isSprinting, this.isHoldingHands);
+    // 5. Ecosystem, Lighting, Audio
+    this.ecosystem.update(time, delta, this.boy.position, this.girl.position, false, this.isHoldingHands);
     const dist = this.boy.position.distanceTo(this.girl.position);
     this.lighting.update(time, delta, this.boy.position, this.girl.position, this.isHoldingHands, dist);
     this.audio.updateSpatialAmbient(active.position, this.lighting.isNightMode, delta);
 
-    // 8. Dual-POV Camera Update + First-Person Rig
+    // 6. Camera & Speech
     this.updateCamera(active, moveRes, delta, time);
     this.speech.update(this.camera);
 
-    // 9. Render
     this.renderer.render(this.scene, this.camera);
   }
 
   updatePlayerMovement(active, delta) {
-    let moveForward = 0;
+    // Simple intuitive controls:
+    // W / Up = Forward, S / Down = Back, A / Left = Turn Left, D / Right = Turn Right!
+    const forward = (this.keys['KeyW'] || this.keys['ArrowUp'] || this.keys['w'] ? 1 : 0)
+                  - (this.keys['KeyS'] || this.keys['ArrowDown'] || this.keys['s'] ? 1 : 0);
+    const turn = (this.keys['KeyA'] || this.keys['ArrowLeft'] || this.keys['a'] ? 1 : 0)
+               - (this.keys['KeyD'] || this.keys['ArrowRight'] || this.keys['d'] ? 1 : 0);
+
+    if (turn !== 0) {
+      this.cameraYaw += turn * 2.1 * delta;
+    }
+
+    let moveForward = forward;
     let moveRight = 0;
 
-    if (this.keys['w'] || this.keys['arrowup']) moveForward += 1;
-    if (this.keys['s'] || this.keys['arrowdown']) moveForward -= 1;
-    if (this.keys['d'] || this.keys['arrowright']) moveRight += 1;
-    if (this.keys['a'] || this.keys['arrowleft']) moveRight -= 1;
-
-    let stickSprint = false;
     if (this.leftStick.active) {
       moveForward -= this.leftStick.dirZ;
       moveRight += this.leftStick.dirX;
-      if (this.leftStick.mag > 0.82) stickSprint = true;
     }
 
-    this.isSprinting = !!(this.keys['shift'] || stickSprint);
-    const speed = this.isSprinting ? 4.8 : 2.95;
-
+    const speed = 3.6;
     const mag = Math.hypot(moveForward, moveRight);
-    if (mag > 0.06 && !this.ecosystem.s3Toasting) {
+
+    if (mag > 0.06) {
       const nf = moveForward / mag;
       const nr = moveRight / mag;
 
-      // Camera-relative planar axes
       const fwdX = -Math.sin(this.cameraYaw);
       const fwdZ = -Math.cos(this.cameraYaw);
       const rightX = Math.cos(this.cameraYaw);
@@ -850,143 +676,74 @@ class Game {
       const dirX = fwdX * nf + rightX * nr;
       const dirZ = fwdZ * nf + rightZ * nr;
       const len = Math.hypot(dirX, dirZ) || 1;
-      const vx = (dirX / len) * speed * delta;
-      const vz = (dirZ / len) * speed * delta;
 
-      const tryX = THREE.MathUtils.clamp(active.position.x + vx, -51.5, 51.5);
-      const tryZ = THREE.MathUtils.clamp(active.position.z + vz, -4.6, 4.8);
+      active.position.x = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -51.5, 51.5);
+      active.position.z = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.3, 4.4);
 
-      const tRes = this.sampleTerrain(tryX, tryZ, active.position.y);
-      if (tRes.hit) {
-        active.position.x = tryX;
-        active.position.z = tryZ;
-        active.baseY = tRes.y;
-        active.currentTerrain = tRes.terrain;
-      } else {
-        // Slide smoothly along valid axis if hitting cliff boundary
-        const tX = this.sampleTerrain(tryX, active.position.z, active.position.y);
-        if (tX.hit) {
-          active.position.x = tryX;
-          active.baseY = tX.y;
-        } else {
-          const tZ = this.sampleTerrain(active.position.x, tryZ, active.position.y);
-          if (tZ.hit) {
-            active.position.z = tryZ;
-            active.baseY = tZ.y;
-          }
-        }
-      }
+      const g = this.getGroundHeight(active.position.x, active.position.z, active.position.y);
+      active.baseY = g.y;
+      active.currentTerrain = g.terrain;
 
-      if (this.povMode === 'first') {
-        active.rotation.y = this.cameraYaw + Math.PI;
-      } else {
-        active.rotation.y = Math.atan2(dirX, dirZ);
-      }
-
+      active.rotation.y = this.povMode === 'first' ? this.cameraYaw + Math.PI : Math.atan2(dirX, dirZ);
       active.animate(delta, true, speed, this.getPartnerChar().position, true);
-      return { isMoving: true, speed, dirX, dirZ };
+      return { isMoving: true, speed };
     }
 
     if (this.povMode === 'first') {
       active.rotation.y = this.cameraYaw + Math.PI;
     }
     active.animate(delta, false, 0, this.getPartnerChar().position, false);
-    return { isMoving: false, speed: 0, dirX: 0, dirZ: 0 };
+    return { isMoving: false, speed: 0 };
   }
 
-  updatePartnerAI(active, partner, moveRes, delta, time) {
+  updatePartnerAI(active, partner, moveRes, delta) {
     let targetX, targetZ;
-
     if (this.isHoldingHands) {
-      // Align neatly beside active character's hand side
       const sideSign = partner.isBoy ? -1 : 1;
       const angle = active.rotation.y;
-      const rightX = Math.cos(angle);
-      const rightZ = -Math.sin(angle);
-      targetX = active.position.x + rightX * 0.88 * sideSign;
-      targetZ = active.position.z + rightZ * 0.88 * sideSign;
+      targetX = active.position.x + Math.cos(angle) * 0.88 * sideSign;
+      targetZ = active.position.z - Math.sin(angle) * 0.88 * sideSign;
     } else {
-      // Autonomous companion steering: flank slightly ahead/beside active character
-      const fwdX = -Math.sin(this.cameraYaw);
-      const fwdZ = -Math.cos(this.cameraYaw);
-      const sideX = Math.cos(this.cameraYaw);
-      const sideZ = -Math.sin(this.cameraYaw);
-      targetX = active.position.x + fwdX * 0.45 + sideX * 1.35;
-      targetZ = active.position.z + fwdZ * 0.45 + sideZ * 1.35;
+      targetX = active.position.x + Math.cos(this.cameraYaw) * 1.2;
+      targetZ = active.position.z - Math.sin(this.cameraYaw) * 1.2;
     }
 
     const dx = targetX - partner.position.x;
     const dz = targetZ - partner.position.z;
     const dist = Math.hypot(dx, dz);
 
-    let isPartnerMoving = false;
-    let partnerSpeed = 2.9;
-
+    let isMoving = false;
     if (dist > (this.isHoldingHands ? 0.14 : 0.45)) {
-      isPartnerMoving = true;
-      partnerSpeed = dist > 2.8 ? 4.8 : (moveRes.isMoving ? moveRes.speed : 2.9);
-      const step = Math.min(dist, partnerSpeed * delta);
-      const nx = partner.position.x + (dx / dist) * step;
-      const nz = partner.position.z + (dz / dist) * step;
-
-      const tRes = this.sampleTerrain(nx, nz, partner.position.y);
-      if (tRes.hit) {
-        partner.position.x = nx;
-        partner.position.z = nz;
-        partner.baseY = tRes.y;
-        partner.currentTerrain = tRes.terrain;
-      } else {
-        partner.position.x = nx;
-        partner.position.z = nz;
-        partner.baseY = active.baseY;
-      }
-
-      if (this.isHoldingHands && moveRes.isMoving) {
-        partner.rotation.y = active.rotation.y;
-      } else {
-        const targetYaw = Math.atan2(dx, dz);
-        partner.rotation.y = targetYaw;
-      }
+      isMoving = true;
+      const step = Math.min(dist, 3.8 * delta);
+      partner.position.x += (dx / dist) * step;
+      partner.position.z += (dz / dist) * step;
+      const g = this.getGroundHeight(partner.position.x, partner.position.z, partner.position.y);
+      partner.baseY = g.y;
+      partner.rotation.y = this.isHoldingHands && moveRes.isMoving ? active.rotation.y : Math.atan2(dx, dz);
     } else if (this.isHoldingHands) {
       partner.rotation.y = active.rotation.y;
     }
 
-    // Companion turns head lovingly toward active player when close or idle
-    if (!isPartnerMoving || this.isHoldingHands) {
-      partner.setHeadLook(active.position, delta);
-    } else {
-      partner.setHeadLook(null, delta);
-    }
-
-    partner.animate(delta, isPartnerMoving, partnerSpeed, active.position, false);
+    partner.setHeadLook(!isMoving || this.isHoldingHands ? active.position : null, delta);
+    partner.animate(delta, isMoving, 3.6, active.position, false);
   }
 
   updateCamera(active, moveRes, delta, time) {
-    if (moveRes.isMoving) {
-      this.headBobPhase += delta * (this.isSprinting ? 13.5 : 9.0);
-    }
-
+    if (moveRes.isMoving) this.headBobPhase += delta * 9.0;
     const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
 
     if (this.povMode === 'first') {
-      const bobY = moveRes.isMoving ? Math.sin(this.headBobPhase) * 0.042 : Math.sin(time * 2.0) * 0.008;
+      const bobY = moveRes.isMoving ? Math.sin(this.headBobPhase) * 0.04 : Math.sin(time * 2.0) * 0.008;
       this.camera.position.set(active.position.x, active.position.y + 1.54 + bobY, active.position.z);
       this.camera.quaternion.setFromEuler(euler);
-
-      const prop = this.ecosystem.s3Toasting ? 'marshmallow' : (this.ecosystem.s6LanternReleased ? 'lantern' : null);
-      this.fpRig.update(true, this.isHoldingHands, prop, this.ecosystem.s3ToastProgress, active.walkCycle, moveRes.isMoving, time);
+      this.fpRig.update(true, this.isHoldingHands, null, 0, active.walkCycle, moveRes.isMoving, time);
     } else {
-      // 3rd-Person Spring-Arm Orbit Camera
       this.fpRig.update(false, false, null, 0, 0, false, time);
-
-      const armDist = 4.6;
       const targetAnchor = new THREE.Vector3(active.position.x, active.position.y + 1.45, active.position.z);
-      const offset = new THREE.Vector3(0, 0, armDist).applyEuler(euler);
+      const offset = new THREE.Vector3(0, 0, 4.6).applyEuler(euler);
       const desiredCam = targetAnchor.clone().add(offset);
-
-      // Keep camera above terrain
       desiredCam.y = Math.max(active.position.y + 0.65, desiredCam.y);
-
       this.smoothCameraPos.lerp(desiredCam, Math.min(1, delta * 12));
       this.camera.position.copy(this.smoothCameraPos);
       this.camera.lookAt(targetAnchor);
