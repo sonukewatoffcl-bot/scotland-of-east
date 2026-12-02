@@ -835,7 +835,7 @@ class Game {
       btn.className = 'map-stage-item' + (z.id === this.currentZoneId ? ' current' : '');
 
       const statusText = !unlocked
-        ? '🔒 Locked'
+        ? '🔓 Tap to Visit'
         : `${built ? '🔨✅' : '🔨⬜'} ${z.id <= 6 ? (heart ? '💖✅' : '💖⬜') : '✨'}`;
 
       btn.innerHTML = `
@@ -846,12 +846,12 @@ class Game {
             <div class="map-stage-clue">${z.task}</div>
           </div>
         </div>
-        <span style="font-size:0.72rem;font-weight:700;color:${unlocked ? '#ffd54f' : '#9e9e9e'}">${statusText}</span>
+        <span style="font-size:0.72rem;font-weight:700;color:${unlocked ? '#ffd54f' : '#80d8ff'}">${statusText}</span>
       `;
       btn.addEventListener('click', () => {
-        if (!unlocked) {
-          this.showWhisper(`Complete Stage ${z.id - 1}'s Task & Heart to unlock ${z.name}!`, 3200);
-          return;
+        if (!this.ecosystem.unlockedStages.has(z.id)) {
+          this.ecosystem.unlockedStages.add(z.id);
+          if (this.audio) this.audio.playChime(740);
         }
         this.teleportToZone(z.id);
         this.toggleMapDrawer(false);
