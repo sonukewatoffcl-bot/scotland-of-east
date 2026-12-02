@@ -37,13 +37,14 @@ class Game {
     this.snacksBag = 2;
     this.isTouchSprinting = false;
 
+    // Broad Z boundaries [-4.8, 4.8] so viewing decks & side areas are freely explorable!
     this.stageZones = [
       { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.2), name: "S1: Grand Archway", icon: "🌸", task: "Build Welcome Lanterns" },
       { id: 2, x: -30, spawn: new THREE.Vector3(-34.2, 1.42, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", task: "Build Bridge Fire Lamps" },
       { id: 3, x: -15, spawn: new THREE.Vector3(-18.0, 1.54, 1.2), name: "S3: Forest Campsite", icon: "⛺", task: "Build Cozy Camp Seats" },
       { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", task: "Build Crystal Shroom Lamp" },
       { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", task: "Build Sunflower Seat" },
-      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", task: "Build Lantern Shrine" },
+      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", task: "Fight Monster & Build Shrine" },
       { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", task: "Build Aurora Monument" }
     ];
     this.currentZoneId = 1;
@@ -179,7 +180,7 @@ class Game {
     const progressFill = document.getElementById('progress-fill');
 
     loader.load(
-      './stage_panel.glb?v=16',
+      './stage_panel.glb?v=17',
       (gltf) => {
         const world = gltf.scene;
         world.traverse((child) => {
@@ -788,7 +789,7 @@ class Game {
   triggerNearbyActivity() {
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
-    const act = this.ecosystem.getNearbyActivity(active.position);
+    const act = this.ecosystem.getNearbyActivity(active.position, partner);
     if (act) this.ecosystem.runSimpleActivity(act, active, partner);
   }
 
@@ -871,7 +872,7 @@ class Game {
     }
 
     // 4. Contextual Proximity Action
-    const act = this.ecosystem.getNearbyActivity(active.position);
+    const act = this.ecosystem.getNearbyActivity(active.position, partner);
     const ctxWrap = document.getElementById('context-action-wrap');
     if (ctxWrap) {
       if (act) {
@@ -884,7 +885,7 @@ class Game {
     }
 
     // 5. Ecosystem, Lighting, Audio
-    this.ecosystem.update(time, delta, this.boy.position, this.girl.position);
+    this.ecosystem.update(time, delta, this.boy.position, this.girl.position, active, partner);
     const dist = this.boy.position.distanceTo(this.girl.position);
     this.lighting.update(time, delta, this.boy.position, this.girl.position, this.isHoldingHands, dist);
     this.audio.updateSpatialAmbient(active.position, this.lighting.isNightMode, delta);
@@ -934,7 +935,7 @@ class Game {
       const len = Math.hypot(dirX, dirZ) || 1;
 
       let nextX = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -51.5, 51.5);
-      const nextZ = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.3, 4.4);
+      const nextZ = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.8, 4.8);
 
       // Gentle Bridge Gate Lock check (can't cross bridge until current stage Task + Heart done!)
       for (const [stageStr, gate] of Object.entries(this.ecosystem.bridgeGates)) {
@@ -951,6 +952,13 @@ class Game {
       active.baseY = g.y;
       active.currentTerrain = g.terrain;
 
+      // Occasional cute stumble when sprinting fast & partner is walking beside!
+      const partner = this.getPartnerChar();
+      if (sprinting && !partner.isFallen && Math.random() < 0.0022) {
+        partner.setFallen(true);
+        this.speech.say(partner, "Oops! I tripped! Pick me up! 🥺", 3600);
+      }
+
       active.rotation.y = this.povMode === 'first' ? this.cameraYaw + Math.PI : Math.atan2(dirX, dirZ);
       active.animate(delta, true, speed, this.getPartnerChar().position, true);
       return { isMoving: true, speed, sprinting };
@@ -964,6 +972,10 @@ class Game {
   }
 
   updatePartnerAI(active, partner, moveRes, delta) {
+    if (partner.isFallen) {
+      partner.animate(delta, false, 0, active.position, false);
+      return;
+    }
     let targetX, targetZ;
     if (this.isHoldingHands) {
       const sideSign = partner.isBoy ? -1 : 1;

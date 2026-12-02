@@ -21,6 +21,8 @@ class CoupleCharacter {
     this.isDancing = false;
     this.isSitting = false;
     this.isPetting = false;
+    this.isFallen = false;
+    this.isAttacking = false;
     this.isFirstPersonHidden = false;
     this.mood = 'normal'; // 'normal' | 'happy' | 'excited'
 
@@ -309,6 +311,33 @@ class CoupleCharacter {
     }
   }
 
+  setFallen(fallen) {
+    this.isFallen = fallen;
+    if (fallen) {
+      this.group.rotation.x = -0.78; // Tumbled back playfully on the ground
+      this.torso.position.y = 0.55;
+      this.leftArm.rotation.z = 0.8;
+      this.rightArm.rotation.z = -0.8;
+      this.setMood('normal');
+    } else {
+      this.group.rotation.x = 0;
+      this.torso.position.y = 0.95;
+      this.leftArm.rotation.z = 0;
+      this.rightArm.rotation.z = 0;
+      this.setMood('happy');
+    }
+  }
+
+  heroAttack() {
+    this.isAttacking = true;
+    this.rightArm.rotation.x = -1.6;
+    this.jump(5.5);
+    setTimeout(() => {
+      this.isAttacking = false;
+      this.rightArm.rotation.x = 0;
+    }, 380);
+  }
+
   setMood(mood) {
     this.mood = mood;
     if (mood === 'happy' || mood === 'excited') {
@@ -366,6 +395,15 @@ class CoupleCharacter {
       // Gently follow terrain height
       this.position.y = THREE.MathUtils.lerp(this.position.y, this.baseY, Math.min(1, delta * 14));
     }
+
+    if (this.isFallen) {
+      const t = Date.now() * 0.005;
+      this.head.rotation.z = Math.sin(t) * 0.12;
+      this.leftArm.rotation.x = Math.sin(t * 1.4) * 0.15;
+      this.rightArm.rotation.x = -Math.sin(t * 1.4) * 0.15;
+      return;
+    }
+    this.head.rotation.z = 0;
 
     if (this.isSitting) {
       const t = Date.now() * 0.003;

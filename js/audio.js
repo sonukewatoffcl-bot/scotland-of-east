@@ -167,6 +167,30 @@ class SoundEngine {
     setTimeout(() => this.playBellTone(783.99, 0.45, 0.10), 400);
   }
 
+  playAxeChop() {
+    this.playBellTone(145, 0.08, 0.04, 'triangle');
+  }
+
+  playMonsterHit() {
+    this.vibrate(40);
+    this.playBellTone(190, 0.12, 0.10, 'sawtooth');
+    setTimeout(() => this.playBellTone(520, 0.14, 0.08, 'triangle'), 45);
+  }
+
+  playMonsterDefeat() {
+    this.vibrate([60, 50, 120]);
+    [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+      setTimeout(() => this.playBellTone(f, 0.45, 0.09), i * 70);
+    });
+  }
+
+  playRescuePartner() {
+    this.vibrate([30, 40, 50]);
+    [392, 493.88, 659.25].forEach((f, i) => {
+      setTimeout(() => this.playBellTone(f, 0.35, 0.08), i * 65);
+    });
+  }
+
   playTerrainFootstep(terrain = 'grass') {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     try {
