@@ -1,7 +1,6 @@
 // ===================================================================
-// WORLD ECOSYSTEM: Connecting Bridges, Reactive Grass,
-// Temple Run Point Coin Trails, Energy Marshmallows & Snacks,
-// Coin Magnets, 6 Searchable Love Hearts & Clear Campfire Eating
+// WORLD ECOSYSTEM: Task-Based Progression, CoC-Style Builder Plots,
+// Stage Unlock Gates, Hidden Love Hearts (0/6) & Energy Marshmallows
 // ===================================================================
 
 class WorldEcosystem {
@@ -10,47 +9,52 @@ class WorldEcosystem {
     this.game = game;
 
     this.bridgeMeshes = [];
+    this.bridgeGates = {}; // stageId -> { group, unlocked }
     this.swayingFlora = [];
     this.blossomPetals = [];
     this.wishingLanterns = [];
+
     this.hiddenHearts = [];
     this.discoveredHearts = new Set();
 
-    // Temple Run Coin Collectors & Energy Pickups
-    this.coins = [];
+    // CoC-style Builder Plots (one iconic structure per stage 1..7)
+    this.builderPlots = [];
+    this.builtStages = new Set();
+    this.unlockedStages = new Set([1]); // Stage 1 unlocked initially
+
+    // Clean Marshmallow & Berry energy pickups (no coin spam!)
     this.snacks = [];
-    this.magnets = [];
     this.s7Celebrated = false;
 
-    this.buildConnectingBridges();
+    this.buildConnectingBridgesAndGates();
     this.buildReactiveFlora();
-    this.buildTempleRunTrails();
+    this.buildCoCBuilderPlots();
+    this.buildEnergySnacks();
     this.buildHiddenHearts();
     this.buildSimpleProps();
   }
 
-  // 1. Connecting Bridges between all 7 Stages
-  buildConnectingBridges() {
+  // 1. Connecting Bridges + Golden Unlock Gates between Stages
+  buildConnectingBridgesAndGates() {
     const plankMat = new THREE.MeshStandardMaterial({ color: 0x704526, roughness: 0.85 });
     const postMat = new THREE.MeshStandardMaterial({ color: 0x4f301b, roughness: 0.88 });
     const glowMat = new THREE.MeshStandardMaterial({ color: 0xffca28, emissive: 0xffa000, emissiveIntensity: 1.4 });
 
     const connectors = [
-      { x: -37.5, z: 2.0,  y: 1.42, width: 2.8, depth: 2.4 },
-      { x: -22.5, z: -1.8, y: 1.54, width: 2.8, depth: 2.4 },
-      { x: -7.5,  z: 1.0,  y: 1.42, width: 2.8, depth: 2.5 },
-      { x: 7.5,   z: 1.2,  y: 1.42, width: 2.8, depth: 2.5 },
-      { x: 22.5,  z: 1.4,  y: 1.42, width: 2.8, depth: 2.5 },
-      { x: 37.5,  z: 1.0,  y: 1.42, width: 2.8, depth: 2.5 }
+      { nextStage: 2, x: -37.5, z: 2.0,  y: 1.42, width: 2.8, depth: 2.4 },
+      { nextStage: 3, x: -22.5, z: -1.8, y: 1.54, width: 2.8, depth: 2.4 },
+      { nextStage: 4, x: -7.5,  z: 1.0,  y: 1.42, width: 2.8, depth: 2.5 },
+      { nextStage: 5, x: 7.5,   z: 1.2,  y: 1.42, width: 2.8, depth: 2.5 },
+      { nextStage: 6, x: 22.5,  z: 1.4,  y: 1.42, width: 2.8, depth: 2.5 },
+      { nextStage: 7, x: 37.5,  z: 1.0,  y: 1.42, width: 2.8, depth: 2.5 }
     ];
 
     connectors.forEach(c => {
       const grp = new THREE.Group();
-      const numPlanks = 6;
-      for (let i = 0; i < numPlanks; i++) {
-        const px = c.x - c.width / 2 + (i + 0.5) * (c.width / numPlanks);
+      for (let i = 0; i < 6; i++) {
+        const px = c.x - c.width / 2 + (i + 0.5) * (c.width / 6);
         const plank = new THREE.Mesh(
-          new THREE.BoxGeometry(c.width / numPlanks - 0.05, 0.14, c.depth),
+          new THREE.BoxGeometry(c.width / 6 - 0.05, 0.14, c.depth),
           plankMat
         );
         plank.position.set(px, c.y - 0.04, c.z);
@@ -72,11 +76,27 @@ class WorldEcosystem {
         });
       });
 
+      // Soft translucent golden Unlock Gate on the bridge until previous stage is cleared
+      const gateGrp = new THREE.Group();
+      gateGrp.position.set(c.x, c.y + 0.85, c.z);
+      const barrier = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 1.5, c.depth),
+        new THREE.MeshBasicMaterial({ color: 0xff80ab, transparent: true, opacity: 0.32 })
+      );
+      const diamond = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.24, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffca28, emissive: 0xffa000, emissiveIntensity: 1.2 })
+      );
+      diamond.position.y = 0.85;
+      gateGrp.add(barrier, diamond);
+      this.scene.add(gateGrp);
+
+      this.bridgeGates[c.nextStage] = { group: gateGrp, diamond, x: c.x, unlocked: false };
       this.scene.add(grp);
     });
   }
 
-  // 2. Reactive Grass & Wildflowers (Crisp 3D flora, no buggy plane butterflies!)
+  // 2. Reactive Grass & Wildflowers
   buildReactiveFlora() {
     const bladeGeo = new THREE.ConeGeometry(0.06, 0.34, 4);
     bladeGeo.translate(0, 0.17, 0);
@@ -84,22 +104,22 @@ class WorldEcosystem {
     const flowerColors = [0xff80ab, 0xffd54f, 0x80d8ff, 0xffffff];
 
     [-45, -15, 0, 15, 30, 45].forEach((cx, sIdx) => {
-      for (let i = 0; i < 20; i++) {
-        const angle = (i / 20) * Math.PI * 2 + sIdx;
+      for (let i = 0; i < 18; i++) {
+        const angle = (i / 18) * Math.PI * 2 + sIdx;
         const dist = 1.8 + (i % 5) * 0.9;
         const tuft = new THREE.Group();
         tuft.position.set(cx + Math.cos(angle) * dist, 1.38, Math.sin(angle) * (dist * 0.65));
 
-        const b1 = new THREE.Mesh(bladeGeo, grassMat);
-        tuft.add(b1);
-
+        tuft.add(new THREE.Mesh(bladeGeo, grassMat));
         if (i % 3 === 0) {
-          const fMat = new THREE.MeshStandardMaterial({
-            color: flowerColors[(i + sIdx) % flowerColors.length],
-            emissive: flowerColors[(i + sIdx) % flowerColors.length],
-            emissiveIntensity: 0.2
-          });
-          const bud = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), fMat);
+          const bud = new THREE.Mesh(
+            new THREE.SphereGeometry(0.075, 6, 6),
+            new THREE.MeshStandardMaterial({
+              color: flowerColors[(i + sIdx) % flowerColors.length],
+              emissive: flowerColors[(i + sIdx) % flowerColors.length],
+              emissiveIntensity: 0.2
+            })
+          );
           bud.position.y = 0.32;
           tuft.add(bud);
         }
@@ -110,82 +130,171 @@ class WorldEcosystem {
     });
   }
 
-  // 3. Temple Run-Style Point Coin Trails, Marshmallow/Berry Energy Snacks & Magnets
-  buildTempleRunTrails() {
-    // Flowing continuous trail waypoints across all 7 lands & connecting bridges
-    const trailPoints = [
-      new THREE.Vector3(-48.5, 1.85, 2.2),
-      new THREE.Vector3(-45.0, 1.95, 1.0),
-      new THREE.Vector3(-41.0, 1.90, 2.0),
-      new THREE.Vector3(-37.5, 1.92, 2.0), // S1->S2 Bridge
-      new THREE.Vector3(-33.5, 1.95, 2.0),
-      new THREE.Vector3(-30.0, 2.05, 0.0), // S2 Suspension Bridge
-      new THREE.Vector3(-25.8, 2.05, -2.0),
-      new THREE.Vector3(-22.5, 2.05, -1.8), // S2->S3 Bridge
-      new THREE.Vector3(-18.5, 2.00, 0.2),
-      new THREE.Vector3(-14.5, 2.05, 1.4),  // S3 Campfire loop
-      new THREE.Vector3(-10.5, 1.95, 1.0),
-      new THREE.Vector3(-7.5,  1.92, 1.0),  // S3->S4 Bridge
-      new THREE.Vector3(-3.5,  1.95, 1.2),
-      new THREE.Vector3(0.0,   1.95, 0.2),  // S4 Mushroom forest
-      new THREE.Vector3(4.0,   1.95, 1.2),
-      new THREE.Vector3(7.5,   1.92, 1.2),  // S4->S5 Bridge
-      new THREE.Vector3(11.5,  1.95, 1.4),
-      new THREE.Vector3(15.0,  2.00, 0.2),  // S5 Sunflower arch
-      new THREE.Vector3(18.5,  1.95, 1.4),
-      new THREE.Vector3(22.5,  1.92, 1.4),  // S5->S6 Bridge
-      new THREE.Vector3(26.5,  1.95, 0.8),
-      new THREE.Vector3(30.5,  1.95, 1.4),  // S6 Twilight tree
-      new THREE.Vector3(34.5,  1.95, 1.0),
-      new THREE.Vector3(37.5,  1.92, 1.0),  // S6->S7 Bridge
-      new THREE.Vector3(41.5,  1.95, 1.0),
-      new THREE.Vector3(45.5,  2.00, 0.0),  // S7 Candyland
-      new THREE.Vector3(49.0,  1.95, -1.2)
+  // 3. Clash-of-Clans Style Builder Plots (1 signature build per stage!)
+  buildCoCBuilderPlots() {
+    const specs = [
+      { stageId: 1, pos: new THREE.Vector3(-44.0, 1.44, 0.8),  name: "Welcome Lanterns",     icon: "🏮", color: 0xff80ab },
+      { stageId: 2, pos: new THREE.Vector3(-29.8, 1.45, 0.2),  name: "Bridge Fire Lamps",    icon: "🔥", color: 0x4fc3f7 },
+      { stageId: 3, pos: new THREE.Vector3(-14.5, 1.56, 0.2),  name: "Cozy Camp Log Seats",  icon: "🪑", color: 0xffa726 },
+      { stageId: 4, pos: new THREE.Vector3(-0.8,  1.44, 1.2),  name: "Crystal Shroom Lamp",  icon: "🍄", color: 0x00e5ff },
+      { stageId: 5, pos: new THREE.Vector3(15.0,  1.45, 1.2),  name: "Sunflower Garden Seat",icon: "🌻", color: 0xffd54f },
+      { stageId: 6, pos: new THREE.Vector3(26.5,  1.45, 0.5),  name: "Wishing Lantern Shrine",icon: "🦊", color: 0xb388ff },
+      { stageId: 7, pos: new THREE.Vector3(45.0,  1.44, 0.2),  name: "Aurora Heart Monument",icon: "🍭", color: 0xff4081 }
     ];
 
-    const curve = new THREE.CatmullRomCurve3(trailPoints);
-    const numCoins = 76;
+    specs.forEach(sp => {
+      const plotGroup = new THREE.Group();
+      plotGroup.position.copy(sp.pos);
 
-    const coinGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.06, 16);
-    coinGeo.rotateX(Math.PI / 2);
-    const coinMat = new THREE.MeshStandardMaterial({
-      color: 0xffd54f,
-      emissive: 0xffa000,
-      emissiveIntensity: 0.45,
-      metalness: 0.75,
-      roughness: 0.2
-    });
+      // CoC-style Dashed Pad Ring + Hammer Beacon
+      const padRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.05, 24),
+        new THREE.MeshBasicMaterial({ color: sp.color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      padRing.rotation.x = -Math.PI / 2;
+      padRing.position.y = 0.04;
 
-    for (let i = 0; i < numCoins; i++) {
-      const t = i / (numCoins - 1);
-      const pt = curve.getPoint(t);
-      // Slight Temple Run arc wave height over bridges/meadows
-      const arcBoost = (i % 8 === 3 || i % 8 === 4) ? 0.28 : 0.0;
+      const innerPad = new THREE.Mesh(
+        new THREE.CircleGeometry(0.82, 24),
+        new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+      );
+      innerPad.rotation.x = -Math.PI / 2;
+      innerPad.position.y = 0.03;
 
-      const mesh = new THREE.Mesh(coinGeo, coinMat);
-      mesh.position.set(pt.x, pt.y + arcBoost, pt.z);
-      mesh.castShadow = true;
-      this.scene.add(mesh);
+      const floatGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffca28, emissive: 0xffa000, emissiveIntensity: 1.0 })
+      );
+      floatGem.position.y = 0.75;
 
-      this.coins.push({
-        mesh,
-        basePos: mesh.position.clone(),
-        phase: i * 0.35,
-        collected: false,
-        respawnTimer: 0
+      // Hidden Constructed 3D Structure (pops up with bouncy CoC animation when built!)
+      const builtMesh = this.createBuiltStructure(sp.stageId, sp.color);
+      builtMesh.visible = false;
+      builtMesh.scale.set(0.01, 0.01, 0.01);
+
+      plotGroup.add(padRing, innerPad, floatGem, builtMesh);
+      this.scene.add(plotGroup);
+
+      this.builderPlots.push({
+        stageId: sp.stageId,
+        name: sp.name,
+        icon: sp.icon,
+        pos: sp.pos,
+        plotGroup,
+        padRing,
+        innerPad,
+        floatGem,
+        builtMesh,
+        built: false,
+        popProgress: 0
       });
+    });
+  }
+
+  createBuiltStructure(stageId, colorHex) {
+    const grp = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.8 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd54f, emissive: 0xffa000, emissiveIntensity: 0.9 });
+    const glowMat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 1.1 });
+
+    if (stageId === 1 || stageId === 2 || stageId === 6) {
+      // Twin Romantic Lantern Pillars / Shrine Arch
+      [-0.75, 0.75].forEach(ox => {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 1.5, 8), woodMat);
+        post.position.set(ox, 0.75, 0);
+        const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.34, 8), glowMat);
+        lantern.position.set(ox, 1.6, 0);
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.2, 8), woodMat);
+        cap.position.set(ox, 1.85, 0);
+        grp.add(post, lantern, cap);
+      });
+      const light = new THREE.PointLight(colorHex, 1.8, 7.5);
+      light.position.y = 1.6;
+      grp.add(light);
+    } else if (stageId === 3 || stageId === 5) {
+      // Cozy Log Seats & Warm Table/Bench
+      [-0.85, 0.85].forEach(ox => {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.1, 10), woodMat);
+        log.rotation.x = Math.PI / 2;
+        log.position.set(ox, 0.22, 0);
+        grp.add(log);
+      });
+      const banner = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), goldMat);
+      banner.position.set(0, 1.4, 0);
+      grp.add(banner);
+    } else if (stageId === 4) {
+      // Giant Crystal Mushroom Lamp
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 1.2, 10), new THREE.MeshStandardMaterial({ color: 0xeceff1 }));
+      stalk.position.y = 0.6;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), glowMat);
+      cap.position.y = 1.15;
+      const light = new THREE.PointLight(colorHex, 2.2, 8.5);
+      light.position.y = 1.4;
+      grp.add(stalk, cap, light);
+    } else {
+      // Stage 7: Grand Aurora Heart Monument
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 0.65, 12), goldMat);
+      ped.position.y = 0.32;
+      const spire = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), glowMat);
+      spire.position.y = 1.35;
+      const light = new THREE.PointLight(colorHex, 2.6, 10.0);
+      light.position.y = 1.6;
+      grp.add(ped, spire, light);
+    }
+    return grp;
+  }
+
+  buildPlot(stageId, activeChar, partnerChar) {
+    const plot = this.builderPlots.find(p => p.stageId === stageId);
+    if (!plot || plot.built) return;
+
+    plot.built = true;
+    plot.builtMesh.visible = true;
+    plot.floatGem.visible = false;
+    plot.padRing.material.opacity = 0.25;
+    plot.innerPad.material.opacity = 0.05;
+    this.builtStages.add(stageId);
+
+    if (window.soundEngine) window.soundEngine.playBuildComplete();
+    this.game.onStructureBuilt(plot);
+
+    // Special stage flavor when built!
+    if (stageId === 6) {
+      this.releaseWishingLantern(plot.pos.clone().setY(2.2));
+    } else if (stageId === 3) {
+      partnerChar.setSitting(true);
+      partnerChar.setMarshmallowStick(true, 0.8);
+      setTimeout(() => {
+        partnerChar.setSitting(false);
+        partnerChar.setMarshmallowStick(false);
+      }, 3200);
     }
 
-    // Energy Snacks along the journey: Marshmallows (🍡) & Forest Berries (🍓)
+    this.checkStageUnlock(stageId);
+  }
+
+  releaseWishingLantern(startPos) {
+    const grp = new THREE.Group();
+    grp.position.copy(startPos);
+    grp.add(new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.18, 0.42, 10),
+      new THREE.MeshStandardMaterial({ color: 0xffb74d, emissive: 0xff9100, emissiveIntensity: 1.8 })
+    ));
+    grp.add(new THREE.PointLight(0xffb74d, 1.8, 12));
+    this.scene.add(grp);
+    this.wishingLanterns.push({ group: grp, age: 0 });
+  }
+
+  // 4. Clean Energy Snacks (Marshmallows & Berries — no coin spam!)
+  buildEnergySnacks() {
     const snackSpots = [
-      { pos: new THREE.Vector3(-42.5, 2.0, 1.8), type: 'marshmallow', color: 0xfff8e7, label: 'Sweet Marshmallow', energy: 35, pts: 100 },
-      { pos: new THREE.Vector3(-33.5, 2.0, 1.6), type: 'berry',       color: 0xff4081, label: 'Wild Mist Berry',   energy: 25, pts: 75 },
-      { pos: new THREE.Vector3(-16.0, 2.1, 0.6), type: 'marshmallow', color: 0xfff8e7, label: 'Camp Marshmallow',  energy: 35, pts: 100 },
-      { pos: new THREE.Vector3(-12.5, 2.0, 1.8), type: 'marshmallow', color: 0xffecb3, label: 'Honey Marshmallow', energy: 40, pts: 120 },
-      { pos: new THREE.Vector3(-2.0,  2.0, 1.5), type: 'berry',       color: 0x00e5ff, label: 'Glowing Berry',     energy: 30, pts: 90 },
-      { pos: new THREE.Vector3(13.0,  2.0, 1.8), type: 'berry',       color: 0xffca28, label: 'Sun Honey Berry',   energy: 30, pts: 90 },
-      { pos: new THREE.Vector3(28.5,  2.0, 1.5), type: 'marshmallow', color: 0xfff8e7, label: 'Twilight S\'more',  energy: 40, pts: 120 },
-      { pos: new THREE.Vector3(43.5,  2.0, 1.2), type: 'berry',       color: 0xff80ab, label: 'Candy Drop',        energy: 35, pts: 100 }
+      { pos: new THREE.Vector3(-42.5, 1.95, 1.8), type: 'marshmallow', color: 0xfff8e7, label: 'Sweet Marshmallow', energy: 35 },
+      { pos: new THREE.Vector3(-26.8, 2.00, -2.0),type: 'marshmallow', color: 0xffecb3, label: 'Cliff Marshmallow', energy: 40 },
+      { pos: new THREE.Vector3(-15.8, 2.05, 1.2), type: 'marshmallow', color: 0xfff8e7, label: 'Camp Marshmallow',  energy: 40 },
+      { pos: new THREE.Vector3(-2.0,  1.95, 1.5), type: 'berry',       color: 0x00e5ff, label: 'Glowing Berry',     energy: 30 },
+      { pos: new THREE.Vector3(13.0,  1.95, 1.8), type: 'berry',       color: 0xffca28, label: 'Sun Honey Berry',   energy: 30 },
+      { pos: new THREE.Vector3(28.5,  1.95, 1.5), type: 'marshmallow', color: 0xfff8e7, label: 'Twilight S\'more',  energy: 40 },
+      { pos: new THREE.Vector3(43.5,  1.95, 1.2), type: 'berry',       color: 0xff80ab, label: 'Candy Drop',        energy: 35 }
     ];
 
     snackSpots.forEach((s, idx) => {
@@ -206,52 +315,18 @@ class WorldEcosystem {
       } else {
         const berry = new THREE.Mesh(
           new THREE.SphereGeometry(0.2, 12, 10),
-          new THREE.MeshStandardMaterial({ color: s.color, emissive: s.color, emissiveIntensity: 0.45, roughness: 0.3 })
+          new THREE.MeshStandardMaterial({ color: s.color, emissive: s.color, emissiveIntensity: 0.45 })
         );
-        const leaf = new THREE.Mesh(
-          new THREE.ConeGeometry(0.09, 0.14, 5),
-          new THREE.MeshStandardMaterial({ color: 0x4caf50 })
-        );
-        leaf.position.y = 0.22;
-        grp.add(berry, leaf);
+        grp.add(berry);
       }
 
-      const glow = new THREE.PointLight(s.color, 0.75, 3.2);
-      grp.add(glow);
+      grp.add(new THREE.PointLight(s.color, 0.7, 3.0));
       this.scene.add(grp);
-
-      this.snacks.push({
-        grp,
-        baseY: s.pos.y,
-        phase: idx,
-        data: s,
-        collected: false,
-        respawnTimer: 0
-      });
-    });
-
-    // Golden Magnet Power-Ups (attracts Temple Run coins for 8s!)
-    const magnetPositions = [
-      new THREE.Vector3(-39.0, 2.05, 1.8),
-      new THREE.Vector3(-14.5, 2.15, -1.2),
-      new THREE.Vector3(8.5,   2.05, 1.2),
-      new THREE.Vector3(36.0,  2.05, 1.0)
-    ];
-
-    magnetPositions.forEach((pos, idx) => {
-      const grp = new THREE.Group();
-      grp.position.copy(pos);
-      const star = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.28, 0),
-        new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x00b0ff, emissiveIntensity: 1.1, metalness: 0.5 })
-      );
-      grp.add(star);
-      this.scene.add(grp);
-      this.magnets.push({ grp, baseY: pos.y, phase: idx, collected: false, respawnTimer: 0 });
+      this.snacks.push({ grp, baseY: s.pos.y, phase: idx, data: s, collected: false, respawnTimer: 0 });
     });
   }
 
-  // 4. 6 Hidden Searchable Love Hearts tucked around iconic stage spots
+  // 5. 6 Hidden Searchable Love Hearts (S1..S6)
   buildHiddenHearts() {
     const heartShape = new THREE.Shape();
     heartShape.moveTo(0, 0.25);
@@ -273,20 +348,15 @@ class WorldEcosystem {
     ];
 
     spots.forEach(s => {
-      const mat = new THREE.MeshStandardMaterial({
-        color: 0xff3377,
-        emissive: 0xff1744,
-        emissiveIntensity: 1.0,
-        roughness: 0.22
-      });
+      const mat = new THREE.MeshStandardMaterial({ color: 0xff3377, emissive: 0xff1744, emissiveIntensity: 1.0, roughness: 0.22 });
       const mesh = new THREE.Mesh(heartGeo, mat);
       mesh.position.copy(s.pos);
       mesh.scale.set(0.6, 0.6, 0.6);
 
       const light = new THREE.PointLight(0xff4081, 1.0, 4.2);
       mesh.add(light);
-
       this.scene.add(mesh);
+
       this.hiddenHearts.push({ id: s.id, label: s.label, mesh, light, baseY: s.pos.y, collected: false });
     });
   }
@@ -302,69 +372,67 @@ class WorldEcosystem {
     }
   }
 
-  // Clear, doable interactions near Campfires, Lanterns & Archway
+  checkStageUnlock(stageId) {
+    if (stageId < 7 && this.builtStages.has(stageId) && this.discoveredHearts.has(stageId)) {
+      const nextId = stageId + 1;
+      if (!this.unlockedStages.has(nextId)) {
+        this.unlockedStages.add(nextId);
+        const gate = this.bridgeGates[nextId];
+        if (gate) {
+          gate.unlocked = true;
+          gate.group.visible = false;
+        }
+        this.game.onStageUnlocked(nextId);
+      }
+    }
+    this.game.updateTaskChecklist();
+  }
+
+  // Contextual Nearby Action (CoC Build Plot OR Campfire Marshmallow Roast)
   getNearbyActivity(pos) {
     if (!pos) return null;
-    // Stage 3 or Stage 2 Campfire -> Clear Roast & Eat Marshmallow!
+
+    // 1. CoC Builder Plot nearby?
+    for (const p of this.builderPlots) {
+      if (!p.built && Math.hypot(pos.x - p.pos.x, pos.z - p.pos.z) < 2.6) {
+        return { id: 'build', stageId: p.stageId, icon: '🔨', label: `Build ${p.name}` };
+      }
+    }
+
+    // 2. Campfire Marshmallow Roast (Stage 2 or Stage 3)?
     if (Math.hypot(pos.x - (-14.55), pos.z - 0.05) < 2.8 || Math.hypot(pos.x - (-26.1), pos.z - (-2.5)) < 2.8) {
-      return { id: 'camp', icon: '🔥', label: 'Roast & Eat Marshmallow (+50⚡ +250 pts)' };
+      return { id: 'camp', icon: '🔥', label: 'Roast & Eat Marshmallow (+50⚡)' };
     }
-    if (Math.hypot(pos.x - 26.2, pos.z - 0.5) < 2.8) {
-      return { id: 'lantern', icon: '🏮', label: 'Release Wishing Lantern (+200 pts)' };
-    }
-    if (Math.hypot(pos.x - (-45.0), pos.z - 0.95) < 2.4) {
-      return { id: 'dance', icon: '🌸', label: 'Blossom Petal Dance (+150 pts)' };
-    }
-    if (Math.hypot(pos.x - 45.0, pos.z - 0.0) < 4.5) {
-      return { id: 'candy', icon: '🍭', label: 'Candyland Aurora Party (+300 pts)' };
-    }
+
     return null;
   }
 
   runSimpleActivity(act, activeChar, partnerChar) {
     if (!act) return;
-    if (act.id === 'camp') {
-      activeChar.setMarshmallowStick(true, 0.75);
+    if (act.id === 'build') {
+      this.buildPlot(act.stageId, activeChar, partnerChar);
+    } else if (act.id === 'camp') {
+      activeChar.setMarshmallowStick(true, 0.8);
       partnerChar.setSitting(true);
-      partnerChar.setMarshmallowStick(true, 0.75);
+      partnerChar.setMarshmallowStick(true, 0.8);
       this.game.setFirstPersonProp('marshmallow');
-      this.game.speech.say(partnerChar, "Roasting golden marshmallows over the fire!", 2400);
+      this.game.speech.say(partnerChar, "Toasting golden marshmallows by the campfire!", 2400);
 
       setTimeout(() => {
         activeChar.setMarshmallowStick(false);
         partnerChar.setSitting(false);
         partnerChar.setMarshmallowStick(false);
         this.game.setFirstPersonProp(null);
-        this.game.grantEnergyAndScore(50, 250, "🔥 Roasted Marshmallow! +50⚡ +250");
+        this.game.grantEnergy(50, "🔥 Ate Roasted Marshmallow! +50⚡");
         if (window.soundEngine) window.soundEngine.playEatCrunch();
-      }, 1300);
-    } else if (act.id === 'lantern') {
-      const grp = new THREE.Group();
-      grp.position.set(26.5, 2.2, 0.5);
-      grp.add(new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.18, 0.42, 10),
-        new THREE.MeshStandardMaterial({ color: 0xffb74d, emissive: 0xff9100, emissiveIntensity: 1.8 })
-      ));
-      grp.add(new THREE.PointLight(0xffb74d, 1.8, 12));
-      this.scene.add(grp);
-      this.wishingLanterns.push({ group: grp, age: 0 });
-      this.game.grantEnergyAndScore(20, 200, "🏮 Wish Released! +20⚡ +200");
-      this.game.speech.say(partnerChar, "Watch our glowing lantern float into the sky!", 3800);
-    } else if (act.id === 'dance') {
-      partnerChar.dance();
-      this.game.grantEnergyAndScore(15, 150, "🌸 Blossom Dance! +15⚡ +150");
-      this.game.speech.say(partnerChar, "Dancing under the petals with you!", 3200);
-    } else {
-      partnerChar.dance();
-      this.game.grantEnergyAndScore(30, 300, "🍭 Candy Aurora! +30⚡ +300");
-      this.game.speech.say(partnerChar, "So sweet beneath the rainbow aurora!", 3500);
+      }, 1200);
     }
   }
 
-  update(time, delta, boyPos, girlPos, magnetActive) {
+  update(time, delta, boyPos, girlPos) {
     const coupleCenter = new THREE.Vector3().addVectors(boyPos, girlPos).multiplyScalar(0.5);
 
-    // 1. Reactive Grass & Flowers
+    // 1. Reactive Grass
     for (let i = 0; i < this.swayingFlora.length; i++) {
       const f = this.swayingFlora[i];
       if (Math.abs(f.group.position.x - coupleCenter.x) > 15) continue;
@@ -384,35 +452,28 @@ class WorldEcosystem {
       f.group.rotation.z = THREE.MathUtils.lerp(f.group.rotation.z, bendZ, Math.min(1, delta * 12));
     }
 
-    // 2. Temple Run Coin Collectors
-    const pickupRadius = magnetActive ? 4.8 : 1.15;
-    this.coins.forEach(c => {
-      if (c.collected) {
-        c.respawnTimer -= delta;
-        if (c.respawnTimer <= 0) {
-          c.collected = false;
-          c.mesh.visible = true;
-          c.mesh.position.copy(c.basePos);
-        }
-        return;
-      }
-
-      c.mesh.rotation.y = time * 3.2 + c.phase;
-      c.mesh.position.y = c.basePos.y + Math.sin(time * 3.5 + c.phase) * 0.08;
-
-      const d = coupleCenter.distanceTo(c.mesh.position);
-      if (d < pickupRadius) {
-        c.mesh.position.lerp(coupleCenter.clone().setY(coupleCenter.y + 1.0), delta * 11.0);
-        if (d < 0.95) {
-          c.collected = true;
-          c.mesh.visible = false;
-          c.respawnTimer = 28; // Respawns later so you can keep running trails!
-          this.game.onCoinCollected();
-        }
+    // 2. CoC Builder Plots bobbing & bouncy scale pop animation
+    this.builderPlots.forEach(p => {
+      if (!p.built) {
+        p.floatGem.rotation.y = time * 2.4;
+        p.floatGem.position.y = 0.75 + Math.sin(time * 3.0) * 0.1;
+      } else if (p.popProgress < 1) {
+        p.popProgress = Math.min(1, p.popProgress + delta * 2.8);
+        // Overshoot spring pop curve
+        const t = p.popProgress;
+        const s = t < 0.7 ? (t / 0.7) * 1.15 : 1.15 - ((t - 0.7) / 0.3) * 0.15;
+        p.builtMesh.scale.set(s, s, s);
       }
     });
 
-    // 3. Marshmallows & Berry Snacks
+    // 3. Bridge Gate Diamonds bobbing
+    Object.values(this.bridgeGates).forEach(g => {
+      if (!g.unlocked) {
+        g.diamond.rotation.y = time * 2.0;
+      }
+    });
+
+    // 4. Energy Snacks (Marshmallows & Berries)
     this.snacks.forEach(s => {
       if (s.collected) {
         s.respawnTimer -= delta;
@@ -424,33 +485,11 @@ class WorldEcosystem {
       }
       s.grp.rotation.y = time * 2.2 + s.phase;
       s.grp.position.y = s.baseY + Math.sin(time * 3.0 + s.phase) * 0.1;
-
       if (coupleCenter.distanceTo(s.grp.position) < 1.2) {
         s.collected = true;
         s.grp.visible = false;
-        s.respawnTimer = 24;
+        s.respawnTimer = 25;
         this.game.onSnackCollected(s.data);
-      }
-    });
-
-    // 4. Golden Star Coin Magnets
-    this.magnets.forEach(m => {
-      if (m.collected) {
-        m.respawnTimer -= delta;
-        if (m.respawnTimer <= 0) {
-          m.collected = false;
-          m.grp.visible = true;
-        }
-        return;
-      }
-      m.grp.rotation.y = time * 3.0;
-      m.grp.rotation.x = time * 1.4;
-      m.grp.position.y = m.baseY + Math.sin(time * 3.2 + m.phase) * 0.12;
-      if (coupleCenter.distanceTo(m.grp.position) < 1.3) {
-        m.collected = true;
-        m.grp.visible = false;
-        m.respawnTimer = 30;
-        this.game.activateCoinMagnet();
       }
     });
 
@@ -480,11 +519,13 @@ class WorldEcosystem {
           h.mesh.visible = false;
           this.discoveredHearts.add(h.id);
           this.game.onHeartDiscovered(h.id, h.label);
+          this.checkStageUnlock(h.id);
         }
       }
     });
 
-    if (!this.s7Celebrated && coupleCenter.x > 41.0 && this.discoveredHearts.size >= 6) {
+    // 7. Grand Finale at Stage 7 once built & all hearts collected
+    if (!this.s7Celebrated && this.builtStages.has(7) && this.discoveredHearts.size >= 6) {
       this.s7Celebrated = true;
       this.game.onAllStagesGrandFinale();
     }

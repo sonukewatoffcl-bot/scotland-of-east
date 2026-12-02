@@ -156,6 +156,17 @@ class SoundEngine {
     });
   }
 
+  // CoC-style cheerful build hammer + sparkle chime!
+  playBuildComplete() {
+    this.vibrate([35, 45, 70]);
+    [220, 220].forEach((f, i) => {
+      setTimeout(() => this.playBellTone(f, 0.09, 0.09, 'triangle'), i * 110);
+    });
+    setTimeout(() => this.playBellTone(523.25, 0.25, 0.08), 240);
+    setTimeout(() => this.playBellTone(659.25, 0.28, 0.08), 320);
+    setTimeout(() => this.playBellTone(783.99, 0.45, 0.10), 400);
+  }
+
   playTerrainFootstep(terrain = 'grass') {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     try {

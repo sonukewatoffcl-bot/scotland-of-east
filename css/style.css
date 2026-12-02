@@ -1052,3 +1052,55 @@ html, body {
   0% { opacity: 1; transform: translate(-50%, 0) scale(0.85); }
   100% { opacity: 0; transform: translate(-50%, -65px) scale(1.15); }
 }
+
+/* ================= COMPACT TASK CHECKLIST & BUILDER STYLES ================= */
+.hud-left-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.hud-left-stack .hud-left-cluster {
+  pointer-events: auto;
+}
+
+.task-checklist-pill {
+  background: rgba(14, 9, 26, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 202, 40, 0.35);
+  border-radius: 999px;
+  padding: 3px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #f3e8ff;
+  pointer-events: auto;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.task-item.done {
+  color: #69f0ae;
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+@media (max-width: 600px) {
+  .task-checklist-pill {
+    font-size: 0.62rem;
+    padding: 3px 8px;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .btn-hud-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 0.78rem;
+  }
+}

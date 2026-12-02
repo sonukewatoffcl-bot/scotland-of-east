@@ -1,6 +1,8 @@
 // ===================================================================
-// SCOTLAND OF EAST — Crisp Blender 3D Clarity, Temple Run Collectors,
-// Marshmallow Energy System, Clear Campfire Actions & Keyboard/Mobile Play
+// SCOTLAND OF EAST — Task-Based Couple Builder & Adventure
+// Features: 1st-Person, 3rd-Person & 360° CoC Aerial View,
+// Zoom In/Out Buttons + Scroll/Pinch, Tap-to-Build in 360° View,
+// Hidden Heart Search, Unlockable Stage Bridges & Energy Marshmallows
 // ===================================================================
 
 class Game {
@@ -12,48 +14,52 @@ class Game {
       girl: localStorage.getItem('twohearts_girl_name') || 'Mia'
     };
 
-    // POV & Couple States
+    // View Modes: 'first' | 'third' | 'aerial' (360° CoC View)
     this.povMode = 'first';
     this.activeKey = 'boy';
     this.isHoldingHands = true;
     this.isMapOpen = false;
     this.fpProp = null;
 
-    // Temple Run Score, Energy & Packed Marshmallows
-    this.score = 0;
-    this.coinCombo = 0;
-    this.comboTimer = 0;
-    this.energy = 100; // 0..100
-    this.snacksBag = 2; // Start with 2 packed marshmallows so you can eat anytime!
-    this.magnetTimer = 0;
-    this.isTouchSprinting = false;
-
-    // Facing East (+X) from Stage 1
+    // Camera Angles & Zoom Distance
     this.cameraYaw = -Math.PI * 0.5;
     this.cameraPitch = -0.04;
+    this.aerialPitch = -0.68; // Tilted top-down Clash of Clans angle
+    this.thirdDist = 4.6;
+    this.aerialDist = 13.5;
+    this.firstFov = 62;
+
     this.smoothCameraPos = new THREE.Vector3(-49, 3.0, 2.2);
     this.headBobPhase = 0;
 
+    // Energy & Snacks
+    this.energy = 100;
+    this.snacksBag = 2;
+    this.isTouchSprinting = false;
+
     this.stageZones = [
-      { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.2), name: "S1: Grand Archway", icon: "🌸", clue: "Follow coins & search behind the Archway!" },
-      { id: 2, x: -30, spawn: new THREE.Vector3(-34.2, 1.42, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", clue: "Cross the rope bridge & roast by the cliff campfire!" },
-      { id: 3, x: -15, spawn: new THREE.Vector3(-18.0, 1.54, 1.2), name: "S3: Forest Campsite", icon: "⛺", clue: "Press E by the campfire to roast & eat marshmallows!" },
-      { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", clue: "Collect trail coins & find the mushroom heart!" },
-      { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", clue: "Look inside the sunflower heart arch!" },
-      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", clue: "Visit the fox & release a wishing lantern!" },
-      { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", clue: "Enjoy the Candyland finale!" }
+      { id: 1, x: -45, spawn: new THREE.Vector3(-48.2, 1.42, 2.2), name: "S1: Grand Archway", icon: "🌸", task: "Build Welcome Lanterns" },
+      { id: 2, x: -30, spawn: new THREE.Vector3(-34.2, 1.42, 2.0), name: "S2: Waterfall Bridge", icon: "🌊", task: "Build Bridge Fire Lamps" },
+      { id: 3, x: -15, spawn: new THREE.Vector3(-18.0, 1.54, 1.2), name: "S3: Forest Campsite", icon: "⛺", task: "Build Cozy Camp Seats" },
+      { id: 4, x: 0,   spawn: new THREE.Vector3(-4.5,  1.42, 1.2), name: "S4: Glowing Mushrooms", icon: "🍄", task: "Build Crystal Shroom Lamp" },
+      { id: 5, x: 15,  spawn: new THREE.Vector3(10.5,  1.45, 1.4), name: "S5: Sunflower Garden", icon: "🌻", task: "Build Sunflower Seat" },
+      { id: 6, x: 30,  spawn: new THREE.Vector3(24.5,  1.44, 1.4), name: "S6: Twilight Forest", icon: "🌙", task: "Build Lantern Shrine" },
+      { id: 7, x: 45,  spawn: new THREE.Vector3(41.5,  1.42, 1.4), name: "S7: Candyland & Aurora", icon: "🍭", task: "Build Aurora Monument" }
     ];
     this.currentZoneId = 1;
     this.visitedZones = new Set([1]);
 
     this.walkableMeshes = [];
     this.groundRaycaster = new THREE.Raycaster();
+    this.clickRaycaster = new THREE.Raycaster();
     this.downVec = new THREE.Vector3(0, -1, 0);
 
     this.keys = {};
     this.leftStick = { active: false, touchId: null, startX: 0, startY: 0, dirX: 0, dirZ: 0 };
     this.touchLook = { active: false, touchId: null, lastX: 0, lastY: 0 };
+    this.pinchDist = 0;
     this.mouseDragging = false;
+    this.dragMoved = false;
     this.lastMouse = { x: 0, y: 0 };
 
     this.initThree();
@@ -73,7 +79,7 @@ class Game {
     this.scene = new THREE.Scene();
 
     const aspect = window.innerWidth / window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(62, aspect, 0.08, 220);
+    this.camera = new THREE.PerspectiveCamera(this.firstFov, aspect, 0.08, 220);
     this.scene.add(this.camera);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -120,11 +126,11 @@ class Game {
     this.fpRig = new FirstPersonRig(this.camera);
     this.applyPOVVisibility();
     this.updateStatsUI();
+    this.updateTaskChecklist();
   }
 
   getActiveChar() { return this.activeKey === 'boy' ? this.boy : this.girl; }
   getPartnerChar() { return this.activeKey === 'boy' ? this.girl : this.boy; }
-
   setFirstPersonProp(prop) { this.fpProp = prop; }
 
   applyPOVVisibility() {
@@ -138,14 +144,34 @@ class Game {
 
     const povIcon = document.getElementById('pov-icon');
     const povLabel = document.getElementById('pov-label');
-    if (povIcon) povIcon.textContent = isFirst ? '👁️' : '🎥';
-    if (povLabel) povLabel.textContent = isFirst ? '1st View' : '3rd View';
+    if (this.povMode === 'first') {
+      if (povIcon) povIcon.textContent = '👁️';
+      if (povLabel) povLabel.textContent = '1st View';
+    } else if (this.povMode === 'third') {
+      if (povIcon) povIcon.textContent = '🎥';
+      if (povLabel) povLabel.textContent = '3rd View';
+    } else {
+      if (povIcon) povIcon.textContent = '🦅';
+      if (povLabel) povLabel.textContent = '360° CoC';
+    }
 
     const swapBtn = document.getElementById('btn-swap');
     if (swapBtn) swapBtn.textContent = `🔄 Play as: ${active.name}`;
   }
 
-  // Load Continuous World & strip misty haze spheres for razor-sharp clarity
+  // Zoom In / Zoom Out across all 3 Camera Modes
+  adjustZoom(deltaZoom) {
+    if (this.povMode === 'aerial') {
+      this.aerialDist = THREE.MathUtils.clamp(this.aerialDist + deltaZoom * 2.2, 6.0, 24.0);
+    } else if (this.povMode === 'third') {
+      this.thirdDist = THREE.MathUtils.clamp(this.thirdDist + deltaZoom * 0.9, 2.4, 9.5);
+    } else {
+      this.firstFov = THREE.MathUtils.clamp(this.firstFov + deltaZoom * 5.0, 42, 76);
+      this.camera.fov = this.firstFov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
   loadContinuousWorld() {
     const loader = new THREE.GLTFLoader();
     const loadingScreen = document.getElementById('loading-screen');
@@ -153,7 +179,7 @@ class Game {
     const progressFill = document.getElementById('progress-fill');
 
     loader.load(
-      './stage_panel.glb?v=14',
+      './stage_panel.glb?v=15',
       (gltf) => {
         const world = gltf.scene;
         world.traverse((child) => {
@@ -161,7 +187,6 @@ class Game {
           const nm = child.name.toLowerCase();
           const matName = child.material && child.material.name ? child.material.name.toLowerCase() : '';
 
-          // Hide static dolls AND milky mist/rain spheres that obscure 1st-person clarity!
           if (
             nm.includes('boy') || nm.includes('girl') || nm.includes('camper') ||
             nm.includes('explorer') || nm.includes('doll') ||
@@ -224,21 +249,46 @@ class Game {
   initControls() {
     const canvas = this.renderer.domElement;
 
+    // 1. Desktop Drag to Rotate 360° + Scroll Wheel Zoom + Click CoC Plot in Aerial/3rd view
     canvas.addEventListener('mousedown', (e) => {
       this.mouseDragging = true;
+      this.dragMoved = false;
       this.lastMouse = { x: e.clientX, y: e.clientY };
     });
-    window.addEventListener('mouseup', () => { this.mouseDragging = false; });
+    window.addEventListener('mouseup', (e) => {
+      if (this.mouseDragging && !this.dragMoved && this.povMode !== 'first') {
+        this.tryTapBuilderPlot(e.clientX, e.clientY);
+      }
+      this.mouseDragging = false;
+    });
     window.addEventListener('mousemove', (e) => {
       if (!this.mouseDragging) return;
       const dx = e.clientX - this.lastMouse.x;
       const dy = e.clientY - this.lastMouse.y;
+      if (Math.hypot(dx, dy) > 3) this.dragMoved = true;
       this.lastMouse = { x: e.clientX, y: e.clientY };
       this.cameraYaw -= dx * 0.0045;
-      this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * 0.0045, -1.0, 0.9);
+      if (this.povMode === 'aerial') {
+        this.aerialPitch = THREE.MathUtils.clamp(this.aerialPitch - dy * 0.004, -1.25, -0.25);
+      } else {
+        this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * 0.0045, -1.0, 0.9);
+      }
     });
 
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.adjustZoom(e.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+
+    // 2. Touch 360° Rotate + Pinch Zoom
     canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        this.pinchDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        return;
+      }
       const t = e.changedTouches[0];
       if (!t) return;
       this.touchLook.active = true;
@@ -248,6 +298,16 @@ class Game {
     }, { passive: true });
 
     window.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2) {
+        const nd = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const diff = this.pinchDist - nd;
+        this.pinchDist = nd;
+        if (Math.abs(diff) > 1) this.adjustZoom(diff * 0.03);
+        return;
+      }
       if (!this.touchLook.active) return;
       for (let i = 0; i < e.changedTouches.length; i++) {
         const t = e.changedTouches[i];
@@ -257,7 +317,11 @@ class Game {
           this.touchLook.lastX = t.clientX;
           this.touchLook.lastY = t.clientY;
           this.cameraYaw -= dx * 0.005;
-          this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * 0.005, -1.0, 0.9);
+          if (this.povMode === 'aerial') {
+            this.aerialPitch = THREE.MathUtils.clamp(this.aerialPitch - dy * 0.0045, -1.25, -0.25);
+          } else {
+            this.cameraPitch = THREE.MathUtils.clamp(this.cameraPitch - dy * 0.005, -1.0, 0.9);
+          }
         }
       }
     }, { passive: true });
@@ -272,6 +336,7 @@ class Game {
     window.addEventListener('touchend', endTouchLook);
     window.addEventListener('touchcancel', endTouchLook);
 
+    // 3. Left Thumbstick
     const leftZone = document.getElementById('left-thumb-zone');
     const knob = document.getElementById('joystick-knob');
     if (leftZone && knob) {
@@ -296,7 +361,6 @@ class Game {
           }
         } else t = e;
         if (!t) return;
-
         const dx = t.clientX - this.leftStick.startX;
         const dy = t.clientY - this.leftStick.startY;
         const dist = Math.hypot(dx, dy);
@@ -331,7 +395,7 @@ class Game {
       window.addEventListener('mouseup', () => { if (this.leftStick.touchId === 'mouse') endLeft({}); });
     }
 
-    // Keyboard Listeners
+    // 4. Universal Keyboard Listeners
     window.addEventListener('keydown', (e) => {
       if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
 
@@ -349,10 +413,12 @@ class Game {
         e.preventDefault();
       }
 
-      if (key === 'v') this.togglePOV();
+      if (key === 'v') this.cyclePOV();
       else if (key === 'h') this.toggleHoldHands();
       else if (key === 'm') this.toggleMapDrawer();
       else if (key === 'f') this.eatPackedSnack();
+      else if (key === '=' || key === '+') this.adjustZoom(-1);
+      else if (key === '-') this.adjustZoom(1);
       else if (code === 'Space') this.triggerJump();
       else if (key === 'e' || key === 'enter') this.triggerNearbyActivity();
     });
@@ -361,6 +427,26 @@ class Game {
       this.keys[e.code] = false;
       this.keys[e.key.toLowerCase()] = false;
     });
+  }
+
+  tryTapBuilderPlot(clientX, clientY) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const mouse = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.clickRaycaster.setFromCamera(mouse, this.camera);
+    const plotTargets = this.ecosystem.builderPlots.filter(p => !p.built).map(p => p.plotGroup);
+    const hits = this.clickRaycaster.intersectObjects(plotTargets, true);
+    if (hits.length > 0) {
+      // Find matching plot
+      for (const p of this.ecosystem.builderPlots) {
+        if (!p.built && hits[0].point.distanceTo(p.pos) < 2.2) {
+          this.ecosystem.buildPlot(p.stageId, this.getActiveChar(), this.getPartnerChar());
+          break;
+        }
+      }
+    }
   }
 
   dismissTitlePopup() {
@@ -372,7 +458,7 @@ class Game {
         this.audio.playChime(660);
       }
       setTimeout(() => {
-        this.speech.say(this.getPartnerChar(), `Let's grab those golden coins & find the hidden hearts!`, 4200);
+        this.speech.say(this.getPartnerChar(), `Let's build the Welcome Lanterns & find the Hidden Heart!`, 4200);
       }, 600);
     }
   }
@@ -380,13 +466,15 @@ class Game {
   initUI() {
     const titleCoupleSub = document.getElementById('title-couple-sub');
     if (titleCoupleSub) {
-      titleCoupleSub.textContent = `Run, explore & camp together as ${this.coupleNames.boy} & ${this.coupleNames.girl}`;
+      titleCoupleSub.textContent = `Build, explore & unlock 7 magical lands as ${this.coupleNames.boy} & ${this.coupleNames.girl}`;
     }
 
     document.getElementById('btn-start-adventure')?.addEventListener('click', () => this.dismissTitlePopup());
     document.getElementById('title-intro-popup')?.addEventListener('click', () => this.dismissTitlePopup());
 
-    document.getElementById('btn-pov')?.addEventListener('click', () => this.togglePOV());
+    document.getElementById('btn-pov')?.addEventListener('click', () => this.cyclePOV());
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => this.adjustZoom(-1));
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => this.adjustZoom(1));
     document.getElementById('btn-mood')?.addEventListener('click', () => this.toggleDayNight());
     document.getElementById('btn-map')?.addEventListener('click', () => this.toggleMapDrawer());
 
@@ -395,7 +483,6 @@ class Game {
     document.getElementById('btn-eat-snack')?.addEventListener('click', () => this.eatPackedSnack());
     document.getElementById('btn-context-action')?.addEventListener('click', () => this.triggerNearbyActivity());
 
-    // Touch Sprint Button
     const btnSprint = document.getElementById('btn-sprint');
     if (btnSprint) {
       const startSprint = (e) => { e.preventDefault(); this.isTouchSprinting = true; btnSprint.classList.add('active'); };
@@ -445,34 +532,46 @@ class Game {
     });
   }
 
-  // Temple Run Collectors, Marshmallow Energy & HUD Updates
-  onCoinCollected() {
-    this.coinCombo++;
-    this.comboTimer = 1.6;
-    const pts = 10 + Math.min(40, this.coinCombo * 2);
-    this.score += pts;
-    this.energy = Math.min(100, this.energy + 1.5);
-    this.audio.playCoinStreak(this.coinCombo);
-    this.spawnFloatingFX(`+${pts} 🪙`);
-    this.updateStatsUI();
+  // Cycle: 1st Person -> 3rd Person -> 360° Bird's-Eye CoC View -> 1st Person
+  cyclePOV() {
+    if (this.povMode === 'first') this.povMode = 'third';
+    else if (this.povMode === 'third') this.povMode = 'aerial';
+    else this.povMode = 'first';
+    this.applyPOVVisibility();
+    this.audio.playChime(587);
+  }
+
+  onStructureBuilt(plot) {
+    this.grantEnergy(50, `🔨 Built ${plot.name}! +50⚡`);
+    this.triggerHeartCelebration(14);
+    this.speech.say(this.getPartnerChar(), `Awesome! We built the ${plot.name}!`, 3500);
+    this.updateStatsUI(true);
+    this.refreshMapDrawer();
+  }
+
+  onStageUnlocked(nextStageId) {
+    const nextZone = this.stageZones.find(z => z.id === nextStageId);
+    this.triggerHeartCelebration(24);
+    if (this.audio) this.audio.playStageClear();
+    this.showWhisper(`🔓 ${nextZone ? nextZone.name : 'Next Stage'} Unlocked! Walk across the bridge!`, 5000);
+    this.refreshMapDrawer();
   }
 
   onSnackCollected(snack) {
     if (this.energy < 85) {
-      this.grantEnergyAndScore(snack.energy, snack.pts, `🍡 ${snack.label}! +${snack.energy}⚡ +${snack.pts}`);
+      this.grantEnergy(snack.energy, `🍡 ${snack.label}! +${snack.energy}⚡`);
       this.audio.playEatCrunch();
     } else {
       this.snacksBag++;
-      this.score += snack.pts;
-      this.audio.playCoinStreak(4);
-      this.spawnFloatingFX(`🍡 Packed ${snack.label}! +${snack.pts}`);
+      this.audio.playChime(660);
+      this.spawnFloatingFX(`🍡 Packed ${snack.label}!`);
       this.updateStatsUI();
     }
   }
 
   eatPackedSnack() {
     if (this.snacksBag <= 0) {
-      this.showWhisper("No packed marshmallows! Roast by a Campfire or grab snacks on the trail!", 3000);
+      this.showWhisper("No packed marshmallows! Roast by a Campfire or pick up snacks!", 3000);
       return;
     }
     this.snacksBag--;
@@ -482,8 +581,8 @@ class Game {
     active.setMarshmallowStick(true, 0.8);
     partner.setMarshmallowStick(true, 0.8);
     this.audio.playEatCrunch();
-    this.grantEnergyAndScore(40, 100, "🍡 Ate Marshmallow! +40⚡ +100");
-    this.speech.say(partner, "Yum! That gave us a burst of energy!", 2600);
+    this.grantEnergy(40, "🍡 Ate Marshmallow! +40⚡");
+    this.speech.say(partner, "Yum! That boosted our energy!", 2400);
 
     setTimeout(() => {
       this.fpProp = null;
@@ -492,19 +591,9 @@ class Game {
     }, 900);
   }
 
-  grantEnergyAndScore(energyGain, scoreGain, msg) {
-    this.energy = Math.min(100, this.energy + energyGain);
-    this.score += scoreGain;
-    this.spawnFloatingFX(msg);
-    this.updateStatsUI(true);
-  }
-
-  activateCoinMagnet() {
-    this.magnetTimer = 8.0;
-    this.score += 150;
-    this.audio.playPowerup();
-    this.spawnFloatingFX("🧲 Coin Magnet 8s! +150");
-    document.getElementById('magnet-badge')?.classList.remove('hidden');
+  grantEnergy(gain, msg) {
+    this.energy = Math.min(100, this.energy + gain);
+    if (msg) this.spawnFloatingFX(msg);
     this.updateStatsUI(true);
   }
 
@@ -514,19 +603,22 @@ class Game {
     const el = document.createElement('div');
     el.className = 'score-pop';
     el.textContent = text;
-    el.style.left = `${46 + (Math.random() - 0.5) * 14}%`;
+    el.style.left = `${48 + (Math.random() - 0.5) * 12}%`;
     layer.appendChild(el);
     setTimeout(() => el.remove(), 960);
   }
 
   updateStatsUI(bump = false) {
-    const scoreEl = document.getElementById('score-count');
+    const builtEl = document.getElementById('built-count');
+    const heartsEl = document.getElementById('hearts-count');
     const energyEl = document.getElementById('energy-bar-fill');
     const snackEl = document.getElementById('snack-count');
-    const drawerScore = document.getElementById('drawer-score-total');
 
-    if (scoreEl) scoreEl.textContent = this.score.toLocaleString();
-    if (drawerScore) drawerScore.textContent = this.score.toLocaleString();
+    const builtCount = this.ecosystem ? this.ecosystem.builtStages.size : 0;
+    const heartCount = this.ecosystem ? this.ecosystem.discoveredHearts.size : 0;
+
+    if (builtEl) builtEl.textContent = `${builtCount}/7`;
+    if (heartsEl) heartsEl.textContent = `${heartCount}/6`;
     if (snackEl) snackEl.textContent = String(this.snacksBag);
     if (energyEl) {
       energyEl.style.width = `${Math.round(this.energy)}%`;
@@ -542,10 +634,28 @@ class Game {
     }
   }
 
-  togglePOV() {
-    this.povMode = this.povMode === 'first' ? 'third' : 'first';
-    this.applyPOVVisibility();
-    this.audio.playChime(587);
+  updateTaskChecklist() {
+    const zone = this.stageZones.find(z => z.id === this.currentZoneId);
+    const buildEl = document.getElementById('task-build-item');
+    const heartEl = document.getElementById('task-heart-item');
+    if (!zone || !this.ecosystem) return;
+
+    const isBuilt = this.ecosystem.builtStages.has(zone.id);
+    const isHeartFound = zone.id <= 6 ? this.ecosystem.discoveredHearts.has(zone.id) : true;
+
+    if (buildEl) {
+      buildEl.textContent = `${isBuilt ? '✅' : '⬜'} ${zone.task}`;
+      buildEl.classList.toggle('done', isBuilt);
+    }
+    if (heartEl) {
+      if (zone.id === 7) {
+        heartEl.textContent = isBuilt ? '✅ Finale Complete!' : '✨ Rainbow Finale';
+        heartEl.classList.toggle('done', isBuilt);
+      } else {
+        heartEl.textContent = `${isHeartFound ? '✅' : '⬜'} Find Hidden Heart`;
+        heartEl.classList.toggle('done', isHeartFound);
+      }
+    }
   }
 
   toggleHoldHands() {
@@ -585,30 +695,39 @@ class Game {
 
   refreshMapDrawer() {
     const grid = document.getElementById('map-stages-grid');
-    const totalEl = document.getElementById('drawer-hearts-total');
-    const count = this.ecosystem ? this.ecosystem.discoveredHearts.size : 0;
-    if (totalEl) totalEl.textContent = `${count}/6`;
+    const hTotal = document.getElementById('drawer-hearts-total');
+    const bTotal = document.getElementById('drawer-built-total');
+    if (hTotal) hTotal.textContent = `${this.ecosystem.discoveredHearts.size}/6`;
+    if (bTotal) bTotal.textContent = `${this.ecosystem.builtStages.size}/7`;
     if (!grid) return;
 
     grid.innerHTML = '';
     this.stageZones.forEach(z => {
       const btn = document.createElement('button');
+      const unlocked = this.ecosystem.unlockedStages.has(z.id);
+      const built = this.ecosystem.builtStages.has(z.id);
+      const heart = z.id <= 6 ? this.ecosystem.discoveredHearts.has(z.id) : true;
       btn.className = 'map-stage-item' + (z.id === this.currentZoneId ? ' current' : '');
-      const hasHeart = z.id <= 6;
-      const found = hasHeart && this.ecosystem.discoveredHearts.has(z.id);
-      const badge = !hasHeart ? '✨ Finale' : (found ? '💖 Found' : '🤍 Search');
+
+      const statusText = !unlocked
+        ? '🔒 Locked'
+        : `${built ? '🔨✅' : '🔨⬜'} ${z.id <= 6 ? (heart ? '💖✅' : '💖⬜') : '✨'}`;
 
       btn.innerHTML = `
         <div class="map-stage-left">
           <span style="font-size:1.2rem">${z.icon}</span>
           <div>
             <div class="map-stage-title">${z.name}</div>
-            <div class="map-stage-clue">${z.clue}</div>
+            <div class="map-stage-clue">${z.task}</div>
           </div>
         </div>
-        <span style="font-size:0.72rem;font-weight:700;color:${found ? '#ffd54f' : '#bfa8e6'}">${badge}</span>
+        <span style="font-size:0.72rem;font-weight:700;color:${unlocked ? '#ffd54f' : '#9e9e9e'}">${statusText}</span>
       `;
       btn.addEventListener('click', () => {
+        if (!unlocked) {
+          this.showWhisper(`Complete Stage ${z.id - 1}'s Task & Heart to unlock ${z.name}!`, 3200);
+          return;
+        }
         this.teleportToZone(z.id);
         this.toggleMapDrawer(false);
       });
@@ -626,7 +745,8 @@ class Game {
     this.cameraYaw = -Math.PI * 0.5;
     this.currentZoneId = zoneId;
     document.getElementById('stage-title').textContent = z.name;
-    this.speech.say(partner, z.clue, 3800);
+    this.updateTaskChecklist();
+    this.speech.say(partner, `Let's ${z.task.toLowerCase()}!`, 3600);
   }
 
   takePhoto() {
@@ -646,22 +766,20 @@ class Game {
   }
 
   onHeartDiscovered(stageId, label) {
-    const count = this.ecosystem.discoveredHearts.size;
-    const countEl = document.getElementById('hearts-count');
-    if (countEl) countEl.textContent = `${count}/6`;
-
-    this.grantEnergyAndScore(30, 500, `💖 Heart ${count}/6! +500`);
+    this.grantEnergy(30, `💖 Heart ${this.ecosystem.discoveredHearts.size}/6 Found!`);
     this.triggerHeartCelebration(16);
     if (this.audio) this.audio.playHeartCollect();
-    this.showWhisper(`💖 Heart ${count}/6 Found: ${label}!`, 4000);
+    this.showWhisper(`💖 Hidden Heart Found: ${label}!`, 3800);
+    this.updateStatsUI(true);
+    this.updateTaskChecklist();
     this.refreshMapDrawer();
   }
 
   onAllStagesGrandFinale() {
-    this.triggerHeartCelebration(28);
+    this.triggerHeartCelebration(30);
     if (this.audio) this.audio.playStageClear();
-    this.grantEnergyAndScore(100, 1000, "🏆 All 6 Hearts! +1000");
-    this.speech.say(this.getPartnerChar(), `We found all 6 Hearts across Scotland Of East!`, 5000);
+    this.speech.say(this.getPartnerChar(), `All 7 Lands Built & All 6 Hearts Discovered!`, 5500);
+    this.showWhisper(`🏆 Scotland Of East Complete! Happy Exploring Together!`, 6000);
   }
 
   showWhisper(text, duration = 3500) {
@@ -698,17 +816,7 @@ class Game {
     const active = this.getActiveChar();
     const partner = this.getPartnerChar();
 
-    // Timers for Coin Combo & Magnet
-    if (this.comboTimer > 0) {
-      this.comboTimer -= delta;
-      if (this.comboTimer <= 0) this.coinCombo = 0;
-    }
-    if (this.magnetTimer > 0) {
-      this.magnetTimer -= delta;
-      if (this.magnetTimer <= 0) document.getElementById('magnet-badge')?.classList.add('hidden');
-    }
-
-    // 1. Movement & Energy Drain / Regen
+    // 1. Movement & Energy
     const moveRes = this.updatePlayerMovement(active, delta);
     if (moveRes.sprinting && moveRes.isMoving) {
       this.energy = Math.max(0, this.energy - 14 * delta);
@@ -721,20 +829,21 @@ class Game {
     // 2. Partner AI
     this.updatePartnerAI(active, partner, moveRes, delta);
 
-    // 3. Stage Zone Detection
+    // 3. Zone Detection & Task Checklist Update
     const nearestZone = this.stageZones.reduce((best, z) =>
       Math.abs(active.position.x - z.x) < Math.abs(active.position.x - best.x) ? z : best
     );
     if (nearestZone.id !== this.currentZoneId) {
       this.currentZoneId = nearestZone.id;
       document.getElementById('stage-title').textContent = nearestZone.name;
+      this.updateTaskChecklist();
       if (!this.visitedZones.has(nearestZone.id)) {
         this.visitedZones.add(nearestZone.id);
-        this.speech.say(partner, nearestZone.clue, 4000);
+        this.speech.say(partner, `Welcome to ${nearestZone.name}! Let's ${nearestZone.task.toLowerCase()}!`, 4000);
       }
     }
 
-    // 4. Contextual Land Activity Prompt
+    // 4. Contextual Proximity Action
     const act = this.ecosystem.getNearbyActivity(active.position);
     const ctxWrap = document.getElementById('context-action-wrap');
     if (ctxWrap) {
@@ -748,7 +857,7 @@ class Game {
     }
 
     // 5. Ecosystem, Lighting, Audio
-    this.ecosystem.update(time, delta, this.boy.position, this.girl.position, this.magnetTimer > 0);
+    this.ecosystem.update(time, delta, this.boy.position, this.girl.position);
     const dist = this.boy.position.distanceTo(this.girl.position);
     this.lighting.update(time, delta, this.boy.position, this.girl.position, this.isHoldingHands, dist);
     this.audio.updateSpatialAmbient(active.position, this.lighting.isNightMode, delta);
@@ -797,8 +906,19 @@ class Game {
       const dirZ = fwdZ * nf + rightZ * nr;
       const len = Math.hypot(dirX, dirZ) || 1;
 
-      active.position.x = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -51.5, 51.5);
-      active.position.z = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.3, 4.4);
+      let nextX = THREE.MathUtils.clamp(active.position.x + (dirX / len) * speed * delta, -51.5, 51.5);
+      const nextZ = THREE.MathUtils.clamp(active.position.z + (dirZ / len) * speed * delta, -4.3, 4.4);
+
+      // Gentle Bridge Gate Lock check (can't cross bridge until current stage Task + Heart done!)
+      for (const [stageStr, gate] of Object.entries(this.ecosystem.bridgeGates)) {
+        if (!gate.unlocked && nextX > gate.x - 0.6 && active.position.x <= gate.x - 0.6) {
+          nextX = gate.x - 0.6;
+          this.showWhisper(`Complete Stage ${Number(stageStr) - 1} Task & Heart to unlock bridge!`, 2400);
+        }
+      }
+
+      active.position.x = nextX;
+      active.position.z = nextZ;
 
       const g = this.getGroundHeight(active.position.x, active.position.z, active.position.y);
       active.baseY = g.y;
@@ -852,20 +972,32 @@ class Game {
 
   updateCamera(active, moveRes, delta, time) {
     if (moveRes.isMoving) this.headBobPhase += delta * (moveRes.sprinting ? 13.0 : 9.0);
-    const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
 
     if (this.povMode === 'first') {
+      const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
       const bobY = moveRes.isMoving ? Math.sin(this.headBobPhase) * 0.04 : Math.sin(time * 2.0) * 0.008;
       this.camera.position.set(active.position.x, active.position.y + 1.54 + bobY, active.position.z);
       this.camera.quaternion.setFromEuler(euler);
       this.fpRig.update(true, this.isHoldingHands, this.fpProp, 0.75, active.walkCycle, moveRes.isMoving, time);
-    } else {
+    } else if (this.povMode === 'third') {
       this.fpRig.update(false, false, null, 0, 0, false, time);
+      const euler = new THREE.Euler(this.cameraPitch, this.cameraYaw, 0, 'YXZ');
       const targetAnchor = new THREE.Vector3(active.position.x, active.position.y + 1.45, active.position.z);
-      const offset = new THREE.Vector3(0, 0, 4.6).applyEuler(euler);
+      const offset = new THREE.Vector3(0, 0, this.thirdDist).applyEuler(euler);
       const desiredCam = targetAnchor.clone().add(offset);
       desiredCam.y = Math.max(active.position.y + 0.65, desiredCam.y);
       this.smoothCameraPos.lerp(desiredCam, Math.min(1, delta * 12));
+      this.camera.position.copy(this.smoothCameraPos);
+      this.camera.lookAt(targetAnchor);
+    } else {
+      // 360° CoC Aerial Isometric-style Scenic View!
+      this.fpRig.update(false, false, null, 0, 0, false, time);
+      const euler = new THREE.Euler(this.aerialPitch, this.cameraYaw, 0, 'YXZ');
+      const targetAnchor = new THREE.Vector3(active.position.x, 1.6, 0.2);
+      const offset = new THREE.Vector3(0, 0, this.aerialDist).applyEuler(euler);
+      const desiredCam = targetAnchor.clone().add(offset);
+      desiredCam.y = Math.max(4.5, desiredCam.y);
+      this.smoothCameraPos.lerp(desiredCam, Math.min(1, delta * 9));
       this.camera.position.copy(this.smoothCameraPos);
       this.camera.lookAt(targetAnchor);
     }

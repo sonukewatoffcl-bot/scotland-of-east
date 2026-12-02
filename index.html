@@ -6,24 +6,24 @@
   <meta name="theme-color" content="#ff4081">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Scotland Of East - 3D Couple Adventure</title>
+  <title>Scotland Of East - 3D Couple Builder & Adventure</title>
   <script>
     window.onerror = function(msg, url, line, col, err) {
       console.error(msg, url, line, col, err);
       try { fetch('/log?err=' + encodeURIComponent(msg + ' at ' + url + ':' + line + ':' + col)); } catch(e) {}
     };
   </script>
-  <link rel="stylesheet" href="./css/style.css?v=14">
+  <link rel="stylesheet" href="./css/style.css?v=15">
 </head>
 <body>
 
   <!-- Opening Title Pop-up: "Scotland Of East" -->
   <div id="title-intro-popup">
     <div class="title-popup-card">
-      <span class="title-popup-badge">✨ 3D COUPLE ADVENTURE ✨</span>
+      <span class="title-popup-badge">✨ ROMANTIC 3D WORLD ✨</span>
       <h1 class="title-popup-main">Scotland Of East</h1>
-      <p id="title-couple-sub" class="title-popup-sub">Run, explore & camp together as Leo & Mia</p>
-      <p class="title-popup-hint">Collect golden coins, roast marshmallows for energy & find 6 Love Hearts!</p>
+      <p id="title-couple-sub" class="title-popup-sub">Build, explore & unlock 7 magical lands as Leo & Mia</p>
+      <p class="title-popup-hint">Complete each land's Task & find its Hidden Heart to unlock the next bridge!</p>
       <button id="btn-start-adventure" class="title-popup-btn">
         <span>💖</span> Start Exploring <span>➜</span>
       </button>
@@ -34,7 +34,7 @@
   <div id="loading-screen">
     <div class="loading-heart">💖</div>
     <div class="loading-title">Scotland Of East</div>
-    <div class="loading-subtitle">Preparing crisp 3D worlds...</div>
+    <div class="loading-subtitle">Preparing 3D stages & builder plots...</div>
     <div class="progress-bar-wrap">
       <div id="progress-fill" class="progress-bar-fill"></div>
     </div>
@@ -44,68 +44,74 @@
   <!-- 3D Canvas -->
   <div id="canvas-container"></div>
 
-  <!-- Floating 3D Speech Bubbles & Score Popups -->
+  <!-- Floating 3D Speech Bubbles & Feedback Pops -->
   <div id="speech-bubbles-layer"></div>
   <div id="floating-fx-layer"></div>
 
-  <!-- Clean Compact Corner HUD -->
+  <!-- Compact Top HUD (Stays in corners, never blocks center view) -->
   <header id="top-hud">
-    <div class="hud-left-cluster">
-      <div class="zone-pill">
-        <span class="brand-tag">SCOTLAND OF EAST</span>
-        <span id="stage-title" class="zone-name">S1: Grand Archway</span>
+    <div class="hud-left-stack">
+      <div class="hud-left-cluster">
+        <div class="zone-pill">
+          <span class="brand-tag">SCOTLAND OF EAST</span>
+          <span id="stage-title" class="zone-name">S1: Grand Archway</span>
+        </div>
+        <div class="metrics-corner-pill">
+          <span class="m-item" title="Hidden Hearts">💖 <strong id="hearts-count">0/6</strong></span>
+          <span class="m-sep">•</span>
+          <span class="m-item" title="Structures Built">🔨 <strong id="built-count">0/7</strong></span>
+          <span class="m-sep">•</span>
+          <span class="m-energy-wrap" title="Energy">
+            <span>⚡</span>
+            <span class="energy-bar-bg"><span id="energy-bar-fill" class="energy-bar-fill"></span></span>
+          </span>
+        </div>
       </div>
-      <div class="metrics-corner-pill">
-        <span class="m-item" title="Hidden Love Hearts">💖 <strong id="hearts-count">0/6</strong></span>
-        <span class="m-sep">•</span>
-        <span class="m-item" title="Trail Score">🪙 <strong id="score-count">0</strong></span>
-        <span class="m-sep">•</span>
-        <span class="m-energy-wrap" title="Energy for Sprinting">
-          <span>⚡</span>
-          <span class="energy-bar-bg"><span id="energy-bar-fill" class="energy-bar-fill"></span></span>
-        </span>
+
+      <!-- Compact Stage Task Checklist (Top-left corner, small & clear) -->
+      <div id="task-checklist-pill" class="task-checklist-pill">
+        <span id="task-build-item" class="task-item">⬜ Build Lantern Post</span>
+        <span class="m-sep">|</span>
+        <span id="task-heart-item" class="task-item">⬜ Find Hidden Heart</span>
       </div>
     </div>
 
     <div class="hud-right-cluster">
-      <button id="btn-pov" class="btn-hud-chip" title="Switch 1st / 3rd Person View (V)">
+      <button id="btn-pov" class="btn-hud-chip" title="Cycle 1st / 3rd / 360° Aerial View (V)">
         <span id="pov-icon">👁️</span> <span id="pov-label">1st View</span>
       </button>
+      <button id="btn-zoom-in" class="btn-hud-icon" title="Zoom In (+)">➕</button>
+      <button id="btn-zoom-out" class="btn-hud-icon" title="Zoom Out (-)">➖</button>
       <button id="btn-mood" class="btn-hud-icon" title="Night Glow / Daylight">🌙</button>
-      <button id="btn-map" class="btn-hud-chip" title="Stages & Settings (M)">🗺️ Stages</button>
+      <button id="btn-map" class="btn-hud-chip" title="Stages Map & Menu (M)">🗺️ Map</button>
     </div>
   </header>
 
-  <!-- Magnet / Boost Active Indicator (Only shows when Magnet Star active) -->
-  <div id="magnet-badge" class="hidden">🧲 Coin Magnet Active!</div>
-
-  <!-- Unobtrusive Hint Pill -->
+  <!-- Subtle Notification Whisper -->
   <div id="whisper-clue-pill" class="hidden">
     <span id="whisper-icon">✨</span>
-    <span id="whisper-text">Collect coins & search for the hidden heart!</span>
+    <span id="whisper-text">Complete the task & find the hidden heart!</span>
   </div>
 
-  <!-- Clear Contextual Action Button (Campfire Marshmallow / Lantern / Dance) -->
+  <!-- Contextual Action Button (Build CoC Plot / Roast Marshmallow / Release Lantern) -->
   <div id="context-action-wrap">
     <button id="btn-context-action" class="context-action-btn">
-      <span id="ctx-icon">🔥</span>
-      <span id="ctx-label">Roast & Eat Marshmallow (+50⚡)</span>
+      <span id="ctx-icon">🔨</span>
+      <span id="ctx-label">Build Welcome Lanterns</span>
       <kbd class="ctx-key">E</kbd>
     </button>
   </div>
 
   <!-- Clean Controls Layer -->
   <div id="gamepad-layer">
-    <!-- Left Thumbstick -->
     <div id="left-thumb-zone">
       <div class="joystick-ring">
         <div id="joystick-knob" class="joystick-knob"></div>
       </div>
     </div>
 
-    <!-- Right Quick Action Buttons -->
     <div id="action-cluster">
-      <button id="btn-eat-snack" class="btn-snack-pill" title="Eat Marshmallow/Snack for Energy (F)">
+      <button id="btn-eat-snack" class="btn-snack-pill" title="Eat Marshmallow for Energy (F)">
         🍡 <span id="snack-count">2</span> <small>Eat</small>
       </button>
       <div class="action-mini-row">
@@ -116,29 +122,29 @@
     </div>
   </div>
 
-  <!-- Simple One-Line Keyboard Guide -->
+  <!-- Concise Keyboard & Camera Guide -->
   <div id="desktop-hint">
-    <kbd>W/↑</kbd> Move • <kbd>A/D</kbd> Turn • <kbd>Shift</kbd> Sprint • <kbd>E</kbd> Camp/Play • <kbd>F</kbd> Eat Marshmallow • <kbd>Space</kbd> Jump • <kbd>V</kbd> 1st/3rd View
+    <kbd>W/A/S/D</kbd> Move & Turn • Drag to Rotate 360° • Scroll / <kbd>+ -</kbd> Zoom • <kbd>V</kbd> 1st / 3rd / 360° View • <kbd>E</kbd> Build/Play • <kbd>F</kbd> Eat
   </div>
 
-  <!-- Stages & Settings Drawer -->
+  <!-- Stages Map & Menu Drawer -->
   <aside id="map-drawer" class="drawer-backdrop">
     <div class="drawer-panel">
       <div class="drawer-header">
         <div>
-          <h2>🗺️ Stages & Menu</h2>
-          <p class="drawer-sub">Walk across bridges or tap a stage to jump</p>
+          <h2>🗺️ World Map & Tasks</h2>
+          <p class="drawer-sub">Complete tasks & find hearts to unlock next land</p>
         </div>
         <button id="btn-close-drawer" class="btn-drawer-close">✕</button>
       </div>
 
       <div class="drawer-section">
-        <div class="drawer-sec-title">7 Lands • Hearts (<span id="drawer-hearts-total">0/6</span>) • Score (<span id="drawer-score-total">0</span>)</div>
+        <div class="drawer-sec-title">7 Lands • Hearts (<span id="drawer-hearts-total">0/6</span>) • Built (<span id="drawer-built-total">0/7</span>)</div>
         <div id="map-stages-grid" class="map-stages-grid"></div>
       </div>
 
       <div class="drawer-section">
-        <div class="drawer-sec-title">Quick Settings</div>
+        <div class="drawer-sec-title">Camera & Quick Actions</div>
         <div class="drawer-controls-row">
           <button id="btn-swap" class="drawer-chip-btn">🔄 Play as: Leo</button>
           <button id="btn-drawer-sound" class="drawer-chip-btn">🎵 Sound: On</button>
@@ -162,14 +168,14 @@
   <div id="photo-flash"></div>
 
   <!-- Three.js Libraries -->
-  <script src="./libs/three.min.js?v=14"></script>
-  <script src="./libs/GLTFLoader.js?v=14"></script>
+  <script src="./libs/three.min.js?v=15"></script>
+  <script src="./libs/GLTFLoader.js?v=15"></script>
 
   <!-- Game Modules -->
-  <script src="./js/audio.js?v=14"></script>
-  <script src="./js/lighting.js?v=14"></script>
-  <script src="./js/characters.js?v=14"></script>
-  <script src="./js/ecosystem.js?v=14"></script>
-  <script src="./js/game.js?v=14"></script>
+  <script src="./js/audio.js?v=15"></script>
+  <script src="./js/lighting.js?v=15"></script>
+  <script src="./js/characters.js?v=15"></script>
+  <script src="./js/ecosystem.js?v=15"></script>
+  <script src="./js/game.js?v=15"></script>
 </body>
 </html>
