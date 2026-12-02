@@ -19,14 +19,15 @@ class LightingManager {
     this.isNightMode = true;
 
     // Stage lighting presets keyed by active Stage ID (all centered at 0,0,0)
+    // Day backgrounds use rich sky blues (sRGB -> linear) for crisp contrast with clouds, flora & landmarks
     this.zoneProfiles = [
-      { id: 1, nightFog: 0x160c2b, dayFog: 0x99dcff, accent: 0xff6699, nightDensity: 0.0042, dayDensity: 0.0020 },
-      { id: 2, nightFog: 0x0b1c36, dayFog: 0x8be2ff, accent: 0x4fc3f7, nightDensity: 0.0042, dayDensity: 0.0020 },
-      { id: 3, nightFog: 0x24131c, dayFog: 0xffe0b2, accent: 0xffa726, nightDensity: 0.0040, dayDensity: 0.0020 },
-      { id: 4, nightFog: 0x0d1738, dayFog: 0xa7efe2, accent: 0x64ffda, nightDensity: 0.0046, dayDensity: 0.0022 },
-      { id: 5, nightFog: 0x261a0e, dayFog: 0xfff0b3, accent: 0xffd54f, nightDensity: 0.0040, dayDensity: 0.0020 },
-      { id: 6, nightFog: 0x13082e, dayFog: 0xc5b8f0, accent: 0xb388ff, nightDensity: 0.0052, dayDensity: 0.0024 },
-      { id: 7, nightFog: 0x2b0c2e, dayFog: 0xffcce6, accent: 0xff4081, nightDensity: 0.0040, dayDensity: 0.0020 }
+      { id: 1, nightFog: 0x160c2b, dayFog: 0x3390ec, accent: 0xff6699, nightDensity: 0.0042, dayDensity: 0.0014 },
+      { id: 2, nightFog: 0x0b1c36, dayFog: 0x2682df, accent: 0x4fc3f7, nightDensity: 0.0042, dayDensity: 0.0014 },
+      { id: 3, nightFog: 0x24131c, dayFog: 0x2d86dc, accent: 0xffa726, nightDensity: 0.0040, dayDensity: 0.0014 },
+      { id: 4, nightFog: 0x0d1738, dayFog: 0x247bc9, accent: 0x64ffda, nightDensity: 0.0046, dayDensity: 0.0015 },
+      { id: 5, nightFog: 0x261a0e, dayFog: 0x3294f0, accent: 0xffd54f, nightDensity: 0.0040, dayDensity: 0.0014 },
+      { id: 6, nightFog: 0x13082e, dayFog: 0x2a5fb8, accent: 0xb388ff, nightDensity: 0.0052, dayDensity: 0.0016 },
+      { id: 7, nightFog: 0x2b0c2e, dayFog: 0x388ef2, accent: 0xff4081, nightDensity: 0.0040, dayDensity: 0.0014 }
     ];
     this.activeStageId = 1;
 
@@ -234,6 +235,9 @@ class LightingManager {
   updateZoneCrossfade(delta) {
     const p = this.zoneProfiles[(this.activeStageId || 1) - 1] || this.zoneProfiles[0];
     this.targetFogColor.setHex(this.isNightMode ? p.nightFog : p.dayFog);
+    if (!this.isNightMode) {
+      this.targetFogColor.convertSRGBToLinear();
+    }
     this.targetAccentColor.setHex(p.accent);
     this.targetFogDensity = this.isNightMode ? p.nightDensity : p.dayDensity;
 
